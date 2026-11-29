@@ -1,8 +1,9 @@
 import { L, LANG, MEDS, PATIENT, patientName, ui, whenWords } from '../lib/data'
-import { askFeeling, dismissReminder, tapSnooze, tapTaken, talk } from '../lib/patientFlow'
+import { dismissReminder, tapSnooze, tapTaken, talk } from '../lib/patientFlow'
 import { dateKey, fmtTime, isDueToday, store, useStore, type Dose } from '../lib/store'
 import { voice } from '../lib/voice'
 import { Icon } from '../components/Icon'
+import { Sheet } from '../components/Sheets'
 import { Orb, VoiceLine, useVoice } from '../components/Voice'
 
 function DosePill({ d }: { d: Dose }) {
@@ -22,7 +23,7 @@ function DosePill({ d }: { d: Dose }) {
       >
         <span className="dp-icons" aria-hidden="true">
           <span className="dp-icon">
-            <Icon name={d.schedule === 'Night' ? 'moon' : 'sun'} size={24} />
+            <Icon name={d.schedule === 'Now' ? 'bell' : d.schedule === 'Night' || d.schedule === 'Evening' ? 'moon' : 'sun'} size={24} />
           </span>
           <span className="dp-icon plate">
             <Icon name={d.meal === 'Before Food' ? 'plateEmpty' : 'plateFull'} size={24} />
@@ -84,6 +85,27 @@ function ReminderSheet() {
   )
 }
 
+function PillsSheet() {
+  const doses = useStore((s) => s.doses)
+  const sent = useStore((s) => s.sent)
+  const t = ui()
+  return (
+    <Sheet title={t.myPills} onClose={() => store.set({ sheet: null, selectedMed: null })}>
+      {sent && doses.length > 0 ? (
+        <ul className="pill-list pills-sheet">
+          {doses.map((d) => (
+            <DosePill key={d.id} d={d} />
+          ))}
+        </ul>
+      ) : (
+        <p className="muted" lang={LANG}>
+          {L.noMeds().text}
+        </p>
+      )}
+    </Sheet>
+  )
+}
+
 function demoCall(who: string) {
   store.set({ toast: `Demo only: no call placed to ${who}` })
   setTimeout(() => store.set({ toast: null }), 2500)
@@ -133,6 +155,7 @@ export function Patient() {
   const listening = useVoice((s) => s.status === 'listening')
   useStore((s) => s.patientId) // re-render the greeting when the patient changes
   useStore((s) => s.lang) // ...and when the language changes
+  const sheet = useStore((s) => s.sheet)
   const t = ui()
   const today = doses.filter(isDueToday)
   const taken = today.filter((d) => d.status === 'taken').length
@@ -172,21 +195,9 @@ export function Patient() {
           <VoiceLine big prompt={sent ? t.speak : L.noMeds().text} />
         </div>
 
-        {sent && doses.length > 0 ? (
-          <ul className="pill-list">
-            {doses.map((d) => (
-              <DosePill key={d.id} d={d} />
-            ))}
-          </ul>
-        ) : (
-          <div className="pill-btn empty-pill block" lang={LANG}>
-            <Icon name="pill" size={20} /> {t.medsHere}
-          </div>
-        )}
-
         <div className="pill-row fit-actions">
-          <button className="pill-btn soft grow big-text" onClick={askFeeling}>
-            <Icon name="heart" size={24} /> <span lang={LANG}>{t.feeling}</span>
+          <button className="pill-btn soft grow big-text" onClick={() => store.set({ sheet: 'pills' })}>
+            <Icon name="pill" size={24} /> <span lang={LANG}>{t.seePills}</span>
           </button>
           <button
             className="pill-btn sos grow big-text"
@@ -200,6 +211,7 @@ export function Patient() {
         </div>
       </section>
 
+      {sheet === 'pills' && <PillsSheet />}
       <SafetySheets />
       <ReminderSheet />
     </div>

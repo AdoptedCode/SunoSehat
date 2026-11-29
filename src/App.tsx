@@ -215,6 +215,15 @@ function useSyncedEvents(role: Role, ready: boolean) {
 function Shell({ role }: { role: Role }) {
   const clock = useClock()
   const online = useVoice((s) => s.online)
+  const vstatus = useVoice((s) => s.status)
+  const stageRef = useRef<HTMLDivElement>(null)
+  // the backdrop glow leans gently toward the pointer
+  const onPointer = (e: React.PointerEvent) => {
+    const el = stageRef.current
+    if (!el) return
+    el.style.setProperty('--mx', ((e.clientX / window.innerWidth) * 2 - 1).toFixed(3))
+    el.style.setProperty('--my', ((e.clientY / window.innerHeight) * 2 - 1).toFixed(3))
+  }
   const deviceRef = useRef<HTMLDivElement>(null)
   const [gate, setGate] = useState(() => role !== 'caregiver' && !(navigator as any).userActivation?.hasBeenActive)
 
@@ -238,7 +247,7 @@ function Shell({ role }: { role: Role }) {
   const others = (['doctor', 'patient', 'caregiver'] as Role[]).filter((r) => r !== role)
 
   return (
-    <div className="stage">
+    <div className={`stage v-${vstatus}`} ref={stageRef} onPointerMove={onPointer}>
       <nav className="side side-left">
         <button className="side-btn" onClick={back}>
           <Icon name="home" size={18} /> All apps

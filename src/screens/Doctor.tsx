@@ -62,13 +62,18 @@ function EditSheet({ medId }: { medId: MedId }) {
   const med = MEDS[medId]
   const st = rowState(row)
   const close = () => store.set({ sheet: null })
-  const doseOptions: [number, string][] = [[med.strengthMg, `${med.strengthMg} mg`]]
-  if (row.doseMg && row.doseMg !== med.strengthMg) doseOptions.push([row.doseMg, `${row.doseMg} mg`])
+  const doseOptions: [number, string][] = med.strengths.map((mg) => [mg, `${mg} mg`])
+  if (row.doseMg && !med.strengths.includes(row.doseMg)) doseOptions.push([row.doseMg, `${row.doseMg} mg?`])
   return (
     <Sheet title={med.name} onClose={close}>
       <div className="edit-grid">
         <Choice<number> label="Dose" value={row.doseMg} options={doseOptions} onPick={(v) => editRow(medId, { doseMg: v, confirmed: true })} />
-        <Choice<Schedule> label="When" value={row.schedule} options={[['Morning', 'Morning'], ['Afternoon', 'Afternoon'], ['Night', 'Night']]} onPick={(v) => editRow(medId, { schedule: v })} />
+        <Choice<Schedule> label="When" value={row.schedule} options={[['Now', 'Now'], ['Morning', 'Morning'], ['Afternoon', 'Afternoon'], ['Evening', 'Evening'], ['Night', 'Night']]} onPick={(v) => editRow(medId, { schedule: v })} />
+        {row.schedule === 'Now' && (
+          <p className="now-note">
+            <Icon name="bell" size={16} /> Rings on {PATIENT.short.split(' ')[0]}’s phone as soon as you send
+          </p>
+        )}
         <Choice<Meal> label="Food" value={row.meal} options={[['Before Food', 'Empty stomach'], ['After Breakfast', 'After breakfast'], ['After Food', 'After food']]} onPick={(v) => editRow(medId, { meal: v })} />
         <Choice<number> label="Days" value={row.days} options={[[5, '5'], [7, '7'], [14, '14'], [30, '30']]} onPick={(v) => editRow(medId, { days: v })} />
       </div>
@@ -81,6 +86,41 @@ function EditSheet({ medId }: { medId: MedId }) {
       >
         <Icon name="check" /> {st === 'check' ? 'Confirm' : 'Done'}
       </button>
+    </Sheet>
+  )
+}
+
+function AddSheet() {
+  const rows = useStore((s) => s.draft?.status === 'sent' ? [] : s.draft?.rows ?? [])
+  return (
+    <Sheet title="Add medicine" onClose={() => store.set({ sheet: null })}>
+      <ul className="pick-list">
+        {(Object.keys(MEDS) as MedId[]).map((id) => {
+          const m = MEDS[id]
+          const has = rows.some((r) => r.medId === id)
+          return (
+            <li key={id}>
+              <button
+                className={`pick ${has ? 'on' : ''}`}
+                onClick={() => {
+                  if (!has) addRowByHand(id)
+                  store.set({ sheet: { edit: id } })
+                }}
+              >
+                <span className="mini-avatar big">
+                  <Icon name={has ? 'check' : 'plus'} size={20} strokeWidth={2.4} />
+                </span>
+                <span className="pick-text">
+                  <span className="pick-name">{m.name}</span>
+                  <span className="pick-sub">
+                    {m.purpose} · {m.strengths.map((s) => `${s}`).join(' / ')} mg
+                  </span>
+                </span>
+              </button>
+            </li>
+          )
+        })}
+      </ul>
     </Sheet>
   )
 }
@@ -163,25 +203,27 @@ export function Doctor() {
 
       <section className="fit-sheet">
         <div className="orb-block centered">
-          <Orb size={128} onClick={talk} label={listening ? 'Stop listening' : 'Tap and dictate'} />
-          <VoiceLine prompt={sent ? 'Tap for the next one' : 'Tap and speak'} />
+          <Orb size={rows.length > 3 ? 72 : rows.length > 2 ? 100 : 128} onClick={talk} label={listening ? 'Stop listening' : 'Tap and dictate'} />
+          <VoiceLine prompt={sent ? 'Tap for the next one' : 'Speak to add medicines'} />
         </div>
 
         <div className="pill-row">
-          <span className="pill-btn label grow">
-            <Icon name="pill" size={18} /> Medicines{rows.length ? ` · ${rows.length}` : ''}
-          </span>
+          <button
+            className="pill-btn label grow"
+            onClick={() => {
+              if (sent) newPrescription()
+              store.set({ sheet: 'add' })
+            }}
+          >
+            <Icon name="plus" size={18} strokeWidth={2.4} /> Medicines{rows.length ? ` · ${rows.length}` : ''}
+          </button>
           <button className="pill-btn soft" onClick={() => store.set({ sheet: 'manual' })}>
             <Icon name="edit" size={18} /> Edit by hand
           </button>
         </div>
 
-        {rows.length === 0 ? (
-          <div className="pill-btn empty-pill block">
-            <Icon name="mic" size={18} /> Speak to add medicines
-          </div>
-        ) : (
-          <ul className="pill-list">
+        {rows.length > 0 && (
+          <ul className="pill-list scrolly">
             {rows.map((r) => (
               <MedPill key={r.medId} r={r} />
             ))}
@@ -212,6 +254,7 @@ export function Doctor() {
       </section>
 
       {sheet === 'manual' && <ManualSheet />}
+      {sheet === 'add' && <AddSheet />}
       {sheet && typeof sheet === 'object' && 'edit' in sheet && <EditSheet medId={sheet.edit} />}
     </div>
   )

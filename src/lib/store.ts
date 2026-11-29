@@ -76,7 +76,7 @@ export interface Local {
   highlightMed: MedId | null
   toast: string | null
   heardLanguage: string
-  sheet: null | 'patients' | 'history' | 'routine' | 'manual' | { edit: MedId }
+  sheet: null | 'patients' | 'pills' | 'add' | 'history' | 'routine' | 'manual' | { edit: MedId }
 }
 
 export type AppState = Shared & Local & { records: Record<string, Shared> }
@@ -236,7 +236,7 @@ export function toast(msg: string) {
 
 export function rowState(r: RxRow): RowState {
   const med = MEDS[r.medId]
-  const strengthOff = r.doseMg !== undefined && r.doseMg !== med.strengthMg
+  const strengthOff = r.doseMg !== undefined && !med.strengths.includes(r.doseMg)
   if ((r.matchScore < 0.85 || strengthOff) && !r.confirmed) return 'check'
   if (r.doseMg === undefined || !r.schedule || !r.meal || !r.days) return 'missing'
   return 'verified'
@@ -273,12 +273,17 @@ export function dueAt(d: Pick<Dose, 'dueDate' | 'time'>): number {
 
 /** Anchor a dose to the patient's routine rather than a fixed clock time. */
 export function anchorTime(schedule: Schedule, meal: Meal, routine: Shared['routine']): string {
+  if (schedule === 'Now') return nowHHMM()
   const meal0 =
     schedule === 'Morning' ? routine.breakfast : schedule === 'Afternoon' ? routine.lunch : schedule === 'Evening' ? '18:00' : routine.dinner
   const base = toMin(meal0)
   return toHHMM(meal === 'Before Food' ? base - 30 : base + 30)
 }
 
+export const nowHHMM = () => {
+  const d = new Date()
+  return toHHMM(d.getHours() * 60 + d.getMinutes())
+}
 /** A dose whose time already passed today starts tomorrow. */
 export function firstDueDate(time: string): string {
   const today = dateKey()
@@ -295,7 +300,8 @@ export function buildDoses(rx: Rx, routine: Shared['routine']): Dose[] {
         schedule: r.schedule!,
         meal: r.meal!,
         time,
-        dueDate: firstDueDate(time),
+        // "Now" rings straight away on the patient's phone; the rest start at their next slot
+        dueDate: r.schedule === 'Now' ? dateKey() : firstDueDate(time),
         status: 'upcoming' as DoseStatus,
       }
     })
@@ -306,6 +312,7 @@ export function buildDoses(rx: Rx, routine: Shared['routine']): Dose[] {
 export function reanchor(s: Shared, routine: Shared['routine']): Dose[] {
   return s.doses
     .map((d) => {
+      if (d.schedule === 'Now') return d // a one-off "now" dose keeps its time
       const time = anchorTime(d.schedule, d.meal, routine)
       if (d.status === 'upcoming') return { ...d, time, dueDate: firstDueDate(time), remindedAt: undefined }
       return { ...d, time }

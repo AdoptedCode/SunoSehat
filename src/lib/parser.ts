@@ -166,6 +166,7 @@ const V = {
   afternoon: ['dupari', 'afternoon', 'dopahar'],
   evening: ['sandhyakali', 'evening', 'shaam', 'sham'],
   night: ['ratri', 'night', 'raat', 'rat', 'zopta'],
+  now: ['atta', 'atach', 'abhi', 'lagech', 'now', 'immediately', 'turant', 'tatkal'],
 }
 
 export const words = V
@@ -186,8 +187,8 @@ export function findDrugs(tokens: string[]): DrugHit[] {
     const t = tokens[i]
     const next = tokens[i + 1]
     // "Pan 40" (alias). Lone "pan" is Marathi for "also", so it must be followed by 40.
-    if (next === '40' && t.length >= 2 && t.length <= 4 && lev(t, 'pan') <= 1) {
-      hits.push({ medId: 'pantoprazole', index: i, span: 2, heardAs: `${t} 40`, score: t === 'pan' ? 1 : 0.7, strengthHeard: 40 })
+    if ((next === '40' || next === '20') && t.length >= 2 && t.length <= 4 && lev(t, 'pan') <= 1) {
+      hits.push({ medId: 'pantoprazole', index: i, span: 2, heardAs: `${t} ${next}`, score: t === 'pan' ? 1 : 0.7, strengthHeard: Number(next) })
       i++
       continue
     }
@@ -227,7 +228,8 @@ export function extractFields(tokens: string[]): Fields {
   if (hasAny(tokens, V.beforeFood)) f.meal = 'Before Food'
   else if (hasAny(tokens, V.afterBreakfast)) f.meal = 'After Breakfast'
   else if (hasAny(tokens, V.afterFood)) f.meal = 'After Food'
-  if (hasAny(tokens, V.morning)) f.schedule = 'Morning'
+  if (hasAny(tokens, V.now)) f.schedule = 'Now'
+  else if (hasAny(tokens, V.morning)) f.schedule = 'Morning'
   else if (hasAny(tokens, V.afternoon)) f.schedule = 'Afternoon'
   else if (hasAny(tokens, V.evening)) f.schedule = 'Evening'
   else if (hasAny(tokens, V.night)) f.schedule = 'Night'
@@ -252,6 +254,8 @@ export function parseDoctor(text: string): DoctorParse {
     const seg = tokens.slice(hit.index + hit.span, end)
     const fields = extractFields(seg)
     if (hit.strengthHeard && fields.doseMg === undefined) fields.doseMg = hit.strengthHeard
+    // "Paracetamol 650": a bare number right after the name that is a real strength
+    if (fields.doseMg === undefined && MEDS[hit.medId].strengths.includes(Number(seg[0]))) fields.doseMg = Number(seg[0])
     return { hit, fields }
   })
   const loose = hits.length === 0 ? extractFields(tokens) : {}

@@ -1,7 +1,8 @@
 // Hardcoded demo data: patient, family, drug catalogue and every spoken line.
 
-export type MedId = 'amlodipine' | 'pantoprazole'
-export type Schedule = 'Morning' | 'Afternoon' | 'Evening' | 'Night'
+export type MedId =
+  | 'amlodipine' | 'pantoprazole' | 'metformin' | 'glimepiride' | 'telmisartan' | 'atorvastatin' | 'aspirin' | 'paracetamol'
+export type Schedule = 'Now' | 'Morning' | 'Afternoon' | 'Evening' | 'Night'
 export type Meal = 'Before Food' | 'After Breakfast' | 'After Food'
 export type Role = 'doctor' | 'patient' | 'caregiver'
 export type DoctorLang = 'mr' | 'hi' | 'en'
@@ -10,7 +11,8 @@ export interface Med {
   id: MedId
   name: string // how the doctor and the box name it
   mr: string // Devanagari spelling for captions and TTS
-  strengthMg: number
+  strengthMg: number // usual strength
+  strengths: number[] // strengths that exist
   purpose: string
   purposeMr: string
   purposeRoman: string
@@ -26,6 +28,7 @@ export const MEDS: Record<MedId, Med> = {
     name: 'Amlodipine',
     mr: 'अमलोडिपिन',
     strengthMg: 5,
+    strengths: [2.5, 5, 10],
     purpose: 'Blood pressure',
     purposeMr: 'बीपीसाठी',
     purposeRoman: 'BP sathi',
@@ -39,6 +42,7 @@ export const MEDS: Record<MedId, Med> = {
     name: 'Pan 40',
     mr: 'पॅन ४०',
     strengthMg: 40,
+    strengths: [20, 40],
     purpose: 'Acidity',
     purposeMr: 'ॲसिडिटीसाठी',
     purposeRoman: 'acidity sathi',
@@ -46,6 +50,90 @@ export const MEDS: Record<MedId, Med> = {
     purposeHi: 'एसिडिटी के लिए',
     purposeHiRoman: 'acidity ke liye',
     aliases: ['pantoprazole', 'pantoprazol', 'pantop', 'pantaprazol'],
+  },
+  metformin: {
+    id: 'metformin',
+    name: 'Metformin',
+    mr: 'मेटफॉर्मिन',
+    strengthMg: 500,
+    strengths: [500, 850, 1000],
+    purpose: 'Diabetes',
+    purposeMr: 'साखरेसाठी',
+    purposeRoman: 'sakharesathi',
+    hi: 'मेटफॉर्मिन',
+    purposeHi: 'शुगर के लिए',
+    purposeHiRoman: 'sugar ke liye',
+    aliases: ['metformin', 'metformine', 'metaformin', 'metfarmin', 'glycomet'],
+  },
+  glimepiride: {
+    id: 'glimepiride',
+    name: 'Glimepiride',
+    mr: 'ग्लिमेपिराइड',
+    strengthMg: 1,
+    strengths: [1, 2, 4],
+    purpose: 'Diabetes',
+    purposeMr: 'साखरेसाठी',
+    purposeRoman: 'sakharesathi',
+    hi: 'ग्लिमेपिराइड',
+    purposeHi: 'शुगर के लिए',
+    purposeHiRoman: 'sugar ke liye',
+    aliases: ['glimepiride', 'glimepirid', 'glimipiride', 'glimiprid', 'amaryl'],
+  },
+  telmisartan: {
+    id: 'telmisartan',
+    name: 'Telmisartan',
+    mr: 'टेल्मिसार्टन',
+    strengthMg: 40,
+    strengths: [20, 40, 80],
+    purpose: 'Blood pressure',
+    purposeMr: 'बीपीसाठी',
+    purposeRoman: 'BP sathi',
+    hi: 'टेल्मिसर्टन',
+    purposeHi: 'बीपी के लिए',
+    purposeHiRoman: 'BP ke liye',
+    aliases: ['telmisartan', 'telmisartun', 'telmisartaan', 'telmi'],
+  },
+  atorvastatin: {
+    id: 'atorvastatin',
+    name: 'Atorvastatin',
+    mr: 'ॲटोर्व्हास्टॅटिन',
+    strengthMg: 10,
+    strengths: [10, 20, 40],
+    purpose: 'Cholesterol',
+    purposeMr: 'कोलेस्टेरॉलसाठी',
+    purposeRoman: 'cholesterol sathi',
+    hi: 'एटोरवास्टेटिन',
+    purposeHi: 'कोलेस्ट्रॉल के लिए',
+    purposeHiRoman: 'cholesterol ke liye',
+    aliases: ['atorvastatin', 'atorvastatine', 'atorvastetin', 'atorva'],
+  },
+  aspirin: {
+    id: 'aspirin',
+    name: 'Aspirin',
+    mr: 'ॲस्पिरिन',
+    strengthMg: 75,
+    strengths: [75, 150],
+    purpose: 'The heart',
+    purposeMr: 'हृदयासाठी',
+    purposeRoman: 'hrudayasathi',
+    hi: 'एस्पिरिन',
+    purposeHi: 'दिल के लिए',
+    purposeHiRoman: 'dil ke liye',
+    aliases: ['aspirin', 'asprin', 'ecosprin', 'ekosprin'],
+  },
+  paracetamol: {
+    id: 'paracetamol',
+    name: 'Paracetamol',
+    mr: 'पॅरासिटामॉल',
+    strengthMg: 500,
+    strengths: [500, 650],
+    purpose: 'Fever and pain',
+    purposeMr: 'ताप आणि दुखण्यासाठी',
+    purposeRoman: 'taap ani dukhnyasathi',
+    hi: 'पैरासिटामोल',
+    purposeHi: 'बुखार और दर्द के लिए',
+    purposeHiRoman: 'bukhar aur dard ke liye',
+    aliases: ['paracetamol', 'paracetamole', 'parasitamol', 'paracitamol', 'crocin', 'dolo'],
   },
 }
 
@@ -117,6 +205,7 @@ export const patientName = () => (LANG === 'hi' ? PATIENT.shortHi : LANG === 'en
 const medHi = (m: Med) => m.hi
 
 const SCHEDULE: Record<Schedule, { mr: Pair; hi: Pair; en: string }> = {
+  Now: { mr: ['आत्ता', 'atta'], hi: ['अभी', 'abhi'], en: 'now' },
   Morning: { mr: ['सकाळी', 'sakali'], hi: ['सुबह', 'subah'], en: 'in the morning' },
   Afternoon: { mr: ['दुपारी', 'dupari'], hi: ['दोपहर में', 'dopahar mein'], en: 'in the afternoon' },
   Evening: { mr: ['संध्याकाळी', 'sandhyakali'], hi: ['शाम को', 'sham ko'], en: 'in the evening' },
@@ -153,16 +242,26 @@ const ORD: { mr: Pair; hi: Pair; en: string }[] = [
   { mr: ['पहिली', 'Pahili'], hi: ['पहली', 'Pehli'], en: 'First' },
   { mr: ['दुसरी', 'Dusri'], hi: ['दूसरी', 'Doosri'], en: 'Second' },
   { mr: ['तिसरी', 'Tisri'], hi: ['तीसरी', 'Teesri'], en: 'Third' },
+  { mr: ['चौथी', 'Chauthi'], hi: ['चौथी', 'Chauthi'], en: 'Fourth' },
+  { mr: ['पाचवी', 'Pachvi'], hi: ['पाँचवीं', 'Panchvi'], en: 'Fifth' },
+  { mr: ['सहावी', 'Sahavi'], hi: ['छठी', 'Chhathi'], en: 'Sixth' },
+  { mr: ['सातवी', 'Satvi'], hi: ['सातवीं', 'Saatvi'], en: 'Seventh' },
+  { mr: ['आठवी', 'Athvi'], hi: ['आठवीं', 'Aathvi'], en: 'Eighth' },
 ]
 const COUNT: { mr: Pair; hi: Pair; en: string }[] = [
   { mr: ['एक गोळी', 'ek goli'], hi: ['एक गोली', 'ek goli'], en: 'one tablet' },
   { mr: ['दोन गोळ्या', 'don golya'], hi: ['दो गोलियाँ', 'do goliyan'], en: 'two tablets' },
   { mr: ['तीन गोळ्या', 'teen golya'], hi: ['तीन गोलियाँ', 'teen goliyan'], en: 'three tablets' },
+  { mr: ['चार गोळ्या', 'char golya'], hi: ['चार गोलियाँ', 'char goliyan'], en: 'four tablets' },
+  { mr: ['पाच गोळ्या', 'pach golya'], hi: ['पाँच गोलियाँ', 'panch goliyan'], en: 'five tablets' },
+  { mr: ['सहा गोळ्या', 'saha golya'], hi: ['छह गोलियाँ', 'chhah goliyan'], en: 'six tablets' },
+  { mr: ['सात गोळ्या', 'saat golya'], hi: ['सात गोलियाँ', 'saat goliyan'], en: 'seven tablets' },
+  { mr: ['आठ गोळ्या', 'aath golya'], hi: ['आठ गोलियाँ', 'aath goliyan'], en: 'eight tablets' },
 ]
 
 export const L = {
   explainIntro: (n: number) => {
-    const c = COUNT[Math.min(n, 3) - 1] ?? COUNT[0]
+    const c = COUNT[Math.min(n, COUNT.length) - 1] ?? COUNT[0]
     return say3(
       [`नमस्कार ${PATIENT.shortMr}. तुम्हाला ${c.mr[0]} घ्यायच्या आहेत.`, `Namaskar ${PATIENT.short}. Tumhala ${c.mr[1]} ghyaychya aahet.`],
       [`नमस्ते ${PATIENT.shortHi}. आपको ${c.hi[0]} लेनी हैं.`, `Namaste ${PATIENT.short}. Aapko ${c.hi[1]} leni hain.`],
@@ -170,7 +269,7 @@ export const L = {
     )
   },
   explainItem: (i: number, med: Med, schedule: Schedule, meal: Meal) => {
-    const o = ORD[i] ?? ORD[2]
+    const o = ORD[i] ?? ORD[ORD.length - 1]
     const s = SCHEDULE[schedule]
     const m = mealWords(meal, schedule)
     return say3(
@@ -212,12 +311,18 @@ export const L = {
       [`बहुत अच्छा, ${medHi(med)} दर्ज हो गई है.`, `Bahut achha, ${med.name} darj ho gayi hai.`],
       `Great, ${med.name} is logged.`,
     ),
-  loggedMany: () =>
-    say3(
-      ['छान, दोन्ही गोळ्या नोंदवल्या गेल्या आहेत.', 'Chhan, donhi golya nondavlya gelya aahet.'],
-      ['बहुत अच्छा, दोनों गोलियाँ दर्ज हो गई हैं.', 'Bahut achha, dono goliyan darj ho gayi hain.'],
-      'Great, both tablets are logged.',
-    ),
+  loggedMany: (n = 2) =>
+    n === 2
+      ? say3(
+          ['छान, दोन्ही गोळ्या नोंदवल्या गेल्या आहेत.', 'Chhan, donhi golya nondavlya gelya aahet.'],
+          ['बहुत अच्छा, दोनों गोलियाँ दर्ज हो गई हैं.', 'Bahut achha, dono goliyan darj ho gayi hain.'],
+          'Great, both tablets are logged.',
+        )
+      : say3(
+          ['छान, सगळ्या गोळ्या नोंदवल्या गेल्या आहेत.', 'Chhan, saglya golya nondavlya gelya aahet.'],
+          ['बहुत अच्छा, सारी गोलियाँ दर्ज हो गई हैं.', 'Bahut achha, saari goliyan darj ho gayi hain.'],
+          'Great, all the tablets are logged.',
+        ),
   snooze: (min: number) =>
     say3(
       [`ठीक आहे, ${min} मिनिटांनंतर पुन्हा आठवण करीन.`, `Thik aahe, ${min} minute nantar punha athvan karin.`],
@@ -228,7 +333,7 @@ export const L = {
     say3(
       [`${meds.map((m) => m.mr).join(' आणि ')}, दोन्ही घेतल्या का?`, `${meds.map((m) => m.name).join(' ani ')}, donhi ghetlya ka?`],
       [`${meds.map(medHi).join(' और ')}, दोनों ले लीं?`, `${meds.map((m) => m.name).join(' aur ')}, dono le li?`],
-      `${meds.map((m) => m.name).join(' and ')}, did you take both?`,
+      `${meds.map((m) => m.name).join(' and ')}, did you take ${meds.length === 2 ? 'both' : 'all of them'}?`,
     ),
   nothingLogged: () =>
     say3(
@@ -351,6 +456,8 @@ const UI_TEXT = {
     speak: 'बोला',
     medsHere: 'औषधे इथे दिसतील',
     feeling: 'तब्येत सांगा',
+    seePills: 'गोळ्या पहा',
+    myPills: 'माझ्या गोळ्या',
     help: 'मदत',
     status: { upcoming: 'बाकी', taken: 'घेतली', snoozed: 'नंतर', missed: 'राहिली', pending: 'बाकी' },
     tomorrow: 'उद्या',
@@ -372,6 +479,8 @@ const UI_TEXT = {
     speak: 'बोलिए',
     medsHere: 'दवाइयाँ यहाँ दिखेंगी',
     feeling: 'हाल बताइए',
+    seePills: 'गोलियाँ देखें',
+    myPills: 'मेरी गोलियाँ',
     help: 'मदद',
     status: { upcoming: 'बाकी', taken: 'ली', snoozed: 'बाद में', missed: 'छूटी', pending: 'बाकी' },
     tomorrow: 'कल',
@@ -393,6 +502,8 @@ const UI_TEXT = {
     speak: 'Speak',
     medsHere: 'Medicines will show here',
     feeling: 'How I feel',
+    seePills: 'See pills',
+    myPills: 'My pills',
     help: 'Help',
     status: { upcoming: 'Later', taken: 'Taken', snoozed: 'Later', missed: 'Missed', pending: 'Due' },
     tomorrow: 'Tmrw',

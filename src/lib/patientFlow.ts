@@ -98,7 +98,7 @@ async function takenAll() {
       updateDose(d.id, { status: 'taken', takenAt: Date.now(), snoozeUntil: undefined, dueDate: dateKey() })
       addLog('taken', d.medId)
     })
-    await say(L.loggedMany())
+    await say(L.loggedMany(open.length))
   } else await say(L.nothingLogged())
 }
 
@@ -106,6 +106,7 @@ async function explainAll() {
   const s = store.get()
   if (!s.sent) return say(L.noMeds())
   const ids = medsInOrder()
+  store.set({ sheet: 'pills' }) // show the pills while explaining them
   await say(L.explainIntro(ids.length))
   for (let i = 0; i < ids.length; i++) {
     const row = s.sent.rows.find((r) => r.medId === ids[i])!
@@ -429,7 +430,9 @@ function rollover() {
   const stale = store.get().doses.some((d) => d.dueDate < today)
   if (!stale) return
   store.set((s) => ({
-    doses: s.doses.map((d) =>
+    doses: s.doses
+      .filter((d) => !(d.schedule === 'Now' && d.dueDate < today)) // "now" doses are one-off
+      .map((d) =>
       d.dueDate < today
         ? { ...d, dueDate: today, status: 'upcoming', takenAt: undefined, snoozeUntil: undefined, remindedAt: undefined }
         : d,

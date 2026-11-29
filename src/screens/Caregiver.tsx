@@ -160,12 +160,12 @@ export function Caregiver() {
         )}
 
         <div className="orb-block centered">
-          <Orb size={alert ? 56 : sent ? 88 : 116} onClick={caregiverTalk} label={listening ? 'Stop listening' : `Ask about ${PATIENT.relation}`} />
+          <Orb size={alert || doses.length > 2 ? 56 : sent ? 88 : 116} onClick={caregiverTalk} label={listening ? 'Stop listening' : `Ask about ${PATIENT.relation}`} />
           <VoiceLine prompt={`Ask “How is ${PATIENT.relation}?”`} />
         </div>
 
         {sent ? (
-          <ul className="pill-list tight">
+          <ul className="pill-list tight scrolly">
             {doses.map((d) => {
               const tomorrow = d.dueDate > today
               const st = tomorrow ? 'upcoming' : d.status

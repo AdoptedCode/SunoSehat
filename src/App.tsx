@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import type { Role } from './lib/data'
+import { LANG, ui, type Role } from './lib/data'
 import { announceNewPrescription, checkMissed, patientTick, playCaregiverNudge } from './lib/patientFlow'
 import { store, useStore } from './lib/store'
 import { voice } from './lib/voice'
 import { Icon } from './components/Icon'
-import { DebugPanel, Toast, useVoice } from './components/Voice'
+import { Toast, useVoice } from './components/Voice'
 import { PatientPill, PatientSheet } from './components/Sheets'
 import { Doctor } from './screens/Doctor'
 import { Patient } from './screens/Patient'
@@ -215,7 +215,6 @@ function useSyncedEvents(role: Role, ready: boolean) {
 function Shell({ role }: { role: Role }) {
   const clock = useClock()
   const online = useVoice((s) => s.online)
-  const debug = useStore((s) => s.debug)
   const deviceRef = useRef<HTMLDivElement>(null)
   const [gate, setGate] = useState(() => role !== 'caregiver' && !(navigator as any).userActivation?.hasBeenActive)
 
@@ -255,10 +254,6 @@ function Shell({ role }: { role: Role }) {
         ))}
       </nav>
       <div className="side side-bottom">
-        <label className="switch">
-          <input type="checkbox" checked={debug} onChange={(e) => store.set({ debug: e.target.checked })} />
-          <span /> Debug
-        </label>
         <button
           className="side-btn ghost"
           onClick={() => {
@@ -298,7 +293,6 @@ function Shell({ role }: { role: Role }) {
           {role === 'patient' && <Patient />}
           {role === 'caregiver' && <Caregiver />}
         </div>
-        <DebugPanel />
         <PatientSheet />
         <Toast />
         {gate && (
@@ -310,7 +304,7 @@ function Shell({ role }: { role: Role }) {
             }}
           >
             <img src="./logo.webp" alt="" width={88} height={88} />
-            <span lang={role === 'patient' ? 'mr' : 'en'}>{role === 'patient' ? 'सुरू करण्यासाठी दाबा' : 'Tap to start'}</span>
+            <span lang={role === 'patient' ? LANG : 'en'}>{role === 'patient' ? ui().tapToStart : 'Tap to start'}</span>
             <small>Turns on the microphone and voice</small>
           </button>
         )}

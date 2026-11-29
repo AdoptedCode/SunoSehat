@@ -1,17 +1,9 @@
-import { L, MEDS, PATIENT, SCHEDULE_MR, mealMr } from '../lib/data'
+import { L, LANG, MEDS, PATIENT, patientName, ui, whenWords } from '../lib/data'
 import { askFeeling, dismissReminder, tapSnooze, tapTaken, talk } from '../lib/patientFlow'
 import { dateKey, fmtTime, isDueToday, store, useStore, type Dose } from '../lib/store'
 import { voice } from '../lib/voice'
 import { Icon } from '../components/Icon'
 import { Orb, VoiceLine, useVoice } from '../components/Voice'
-
-const STATUS_MR: Record<Dose['status'], string> = {
-  upcoming: 'बाकी',
-  taken: 'घेतली',
-  snoozed: 'नंतर',
-  missed: 'राहिली',
-  pending: 'बाकी',
-}
 
 function DosePill({ d }: { d: Dose }) {
   const med = MEDS[d.medId]
@@ -19,7 +11,8 @@ function DosePill({ d }: { d: Dose }) {
   const selected = useStore((s) => s.selectedMed === d.medId)
   const tomorrow = d.dueDate > dateKey()
   const status: Dose['status'] = tomorrow ? 'upcoming' : d.status
-  const meal = d.meal === 'Before Food' ? 'उपाशी पोटी' : d.meal === 'After Breakfast' ? 'नाश्त्यानंतर' : 'जेवणानंतर'
+  const t = ui()
+  const meal = whenWords(d.schedule, d.meal)[1].split(', ').pop()!.replace(/^on an /, '')
   return (
     <li>
       <button
@@ -37,12 +30,12 @@ function DosePill({ d }: { d: Dose }) {
         </span>
         <span className="dp-text">
           <span className="dp-name">{med.name}</span>
-          <span className="dp-when" lang="mr">
+          <span className="dp-when" lang={LANG}>
             {fmtTime(d.time)} · {meal}
           </span>
         </span>
-        <span className={`dp-status st-${status}`} lang="mr">
-          {status === 'taken' ? <Icon name="check" size={22} strokeWidth={2.8} /> : tomorrow ? 'उद्या' : STATUS_MR[status]}
+        <span className={`dp-status st-${status}`} lang={LANG}>
+          {status === 'taken' ? <Icon name="check" size={22} strokeWidth={2.8} /> : tomorrow ? t.tomorrow : t.status[status]}
         </span>
       </button>
     </li>
@@ -56,8 +49,8 @@ function ReminderSheet() {
   const micDown = useVoice((s) => s.micDown)
   if (!active || !dose) return null
   const med = MEDS[dose.medId]
-  const [when] = SCHEDULE_MR[dose.schedule]
-  const [meal] = mealMr(dose.meal, dose.schedule)
+  const [when, meal] = whenWords(dose.schedule, dose.meal)
+  const t = ui()
   const showTaps = fallback || !!micDown
   return (
     <div className="reminder" role="dialog" aria-modal="true" aria-label={`Reminder for ${med.name}`}>
@@ -68,22 +61,22 @@ function ReminderSheet() {
         <Icon name="bell" size={20} /> {fmtTime(dose.time)}
       </p>
       <h2 className="reminder-title">{med.name}</h2>
-      <p className="reminder-when" lang="mr">
+      <p className="reminder-when" lang={LANG}>
         {when} {meal}
       </p>
       <div className="reminder-orb">
         <Orb size={190} label="Listening for your answer" />
       </div>
-      <VoiceLine big prompt="“हो, घेतली”" promptSub="Ho, ghetli" />
+      <VoiceLine big prompt={t.sayTaken[0]} promptSub={t.sayTaken[1] || undefined} />
       {showTaps && (
         <div className="tap-fallback">
           <button className="pill-btn taken" onClick={tapTaken}>
             <Icon name="check" size={26} strokeWidth={2.6} />
-            <span lang="mr">घेतली</span>
+            <span lang={LANG}>{t.taken}</span>
           </button>
           <button className="pill-btn later" onClick={tapSnooze}>
             <Icon name="snooze" size={26} />
-            <span lang="mr">नंतर</span>
+            <span lang={LANG}>{t.later}</span>
           </button>
         </div>
       )}
@@ -99,12 +92,13 @@ function demoCall(who: string) {
 function SafetySheets() {
   const callDoctor = useStore((s) => s.callDoctor)
   const emergencyOpen = useStore((s) => s.emergencyOpen)
+  const t = ui()
   return (
     <>
       {callDoctor && !emergencyOpen && (
         <div className="float-pill-wrap">
           <button className="pill-btn danger block" onClick={() => demoCall('the doctor')}>
-            <Icon name="phone" /> <span lang="mr">डॉक्टरांना फोन करा</span>
+            <Icon name="phone" /> <span lang={LANG}>{t.callDoctor}</span>
           </button>
           <button className="round-btn" onClick={() => store.set({ callDoctor: false })} aria-label="Close">
             <Icon name="x" size={18} />
@@ -114,18 +108,18 @@ function SafetySheets() {
       {emergencyOpen && (
         <div className="emergency" role="dialog" aria-modal="true" aria-label="Emergency">
           <Icon name="sos" size={48} />
-          <h2 lang="mr">मदत हवी आहे?</h2>
+          <h2 lang={LANG}>{t.needHelp}</h2>
           <button className="pill-btn white block" onClick={() => demoCall('Ambulance 108')}>
-            <Icon name="phone" /> <span lang="mr">१०८ ॲम्ब्युलन्स</span>
+            <Icon name="phone" /> <span lang={LANG}>{t.ambulance}</span>
           </button>
           <button className="pill-btn glass block" onClick={() => demoCall(PATIENT.caregiver)}>
-            <Icon name="phone" /> <span lang="mr">{PATIENT.caregiverMr}ला फोन</span>
+            <Icon name="phone" /> <span lang={LANG}>{t.callCaregiver()}</span>
           </button>
           <button className="pill-btn glass block" onClick={() => demoCall('the doctor')}>
-            <Icon name="stethoscope" /> <span lang="mr">डॉक्टरांना फोन</span>
+            <Icon name="stethoscope" /> <span lang={LANG}>{t.callDoc}</span>
           </button>
           <button className="pill-btn ghost-light" onClick={() => store.set({ emergencyOpen: false })}>
-            <span lang="mr">बंद करा</span>
+            <span lang={LANG}>{t.close}</span>
           </button>
         </div>
       )}
@@ -138,6 +132,8 @@ export function Patient() {
   const doses = useStore((s) => s.doses)
   const listening = useVoice((s) => s.status === 'listening')
   useStore((s) => s.patientId) // re-render the greeting when the patient changes
+  useStore((s) => s.lang) // ...and when the language changes
+  const t = ui()
   const today = doses.filter(isDueToday)
   const taken = today.filter((d) => d.status === 'taken').length
   const next = doses.find((d) => d.status !== 'taken' && d.status !== 'missed') ?? doses.find((d) => d.dueDate > dateKey())
@@ -145,16 +141,16 @@ export function Patient() {
   return (
     <div className="screen-fit patient">
       <header className="hero fit-hero">
-        <p className="hello" lang="mr">
-          नमस्कार,
+        <p className="hello" lang={LANG}>
+          {t.hello}
         </p>
-        <h1 className="hero-title big" lang="mr">
-          {PATIENT.shortMr}
+        <h1 className="hero-title big" lang={LANG}>
+          {patientName()}
         </h1>
         {sent && today.length > 0 && (
           <>
-            <p className="progress-line" lang="mr">
-              आज {today.length} पैकी {taken} घेतल्या
+            <p className="progress-line" lang={LANG}>
+              {t.progress(today.length, taken)}
             </p>
             <div className="progress" aria-hidden="true">
               {today.map((d) => (
@@ -164,16 +160,16 @@ export function Patient() {
           </>
         )}
         {sent && next && (
-          <p className="next-line" lang="mr">
-            <Icon name="bell" size={18} /> पुढची: {MEDS[next.medId].name}, {fmtTime(next.time)}
+          <p className="next-line" lang={LANG}>
+            <Icon name="bell" size={18} /> {t.next}: {MEDS[next.medId].name}, {fmtTime(next.time)}
           </p>
         )}
       </header>
 
       <section className="fit-sheet">
-        <div className="orb-block">
+        <div className="orb-block centered">
           <Orb size={150} onClick={talk} label={listening ? 'Stop listening' : 'Talk to SunoSehat'} />
-          <VoiceLine big prompt={sent ? 'बोला' : L.noMeds().text} />
+          <VoiceLine big prompt={sent ? t.speak : L.noMeds().text} />
         </div>
 
         {sent && doses.length > 0 ? (
@@ -183,14 +179,14 @@ export function Patient() {
             ))}
           </ul>
         ) : (
-          <div className="pill-btn empty-pill block" lang="mr">
-            <Icon name="pill" size={20} /> औषधे इथे दिसतील
+          <div className="pill-btn empty-pill block" lang={LANG}>
+            <Icon name="pill" size={20} /> {t.medsHere}
           </div>
         )}
 
         <div className="pill-row fit-actions">
           <button className="pill-btn soft grow big-text" onClick={askFeeling}>
-            <Icon name="heart" size={24} /> <span lang="mr">तब्येत सांगा</span>
+            <Icon name="heart" size={24} /> <span lang={LANG}>{t.feeling}</span>
           </button>
           <button
             className="pill-btn sos grow big-text"
@@ -199,7 +195,7 @@ export function Patient() {
               store.set({ emergencyOpen: true })
             }}
           >
-            <Icon name="sos" size={24} /> <span lang="mr">मदत</span>
+            <Icon name="sos" size={24} /> <span lang={LANG}>{t.help}</span>
           </button>
         </div>
       </section>

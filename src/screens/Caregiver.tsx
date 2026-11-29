@@ -159,8 +159,8 @@ export function Caregiver() {
           </button>
         )}
 
-        <div className="orb-row">
-          <Orb size={60} onClick={caregiverTalk} label={listening ? 'Stop listening' : `Ask about ${PATIENT.relation}`} />
+        <div className="orb-block centered">
+          <Orb size={alert ? 56 : sent ? 88 : 116} onClick={caregiverTalk} label={listening ? 'Stop listening' : `Ask about ${PATIENT.relation}`} />
           <VoiceLine prompt={`Ask “How is ${PATIENT.relation}?”`} />
         </div>
 

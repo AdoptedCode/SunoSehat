@@ -4,7 +4,7 @@
 // Local UI state (open sheets, selection, toasts) stays in each app.
 
 import { useSyncExternalStore } from 'react'
-import { MEDS, PATIENTS, setPatientInfo, type Meal, type MedId, type Role, type Schedule } from './data'
+import { MEDS, PATIENTS, setLangInfo, setPatientInfo, type Meal, type PatientLang, type MedId, type Role, type Schedule } from './data'
 
 export interface RxRow {
   medId: MedId
@@ -61,6 +61,7 @@ export interface Shared {
   log: LogEvent[]
   routine: { wake: string; breakfast: string; lunch: string; dinner: string }
   nudgeAt: number // caregiver asked for a voice reminder on the patient's phone
+  lang: PatientLang // the language the patient app speaks
 }
 
 export interface Local {
@@ -90,6 +91,7 @@ const sharedInitial = (): Shared => ({
   log: [],
   routine: { wake: '06:30', breakfast: '08:00', lunch: '13:00', dinner: '20:30' },
   nudgeAt: 0,
+  lang: 'mr',
 })
 const localInitial = (): Local => ({
   role: null,
@@ -157,8 +159,12 @@ const local0 = readLocal()
 const records0 = readRecords()
 setPatientInfo(local0.patientId)
 let state: AppState = { ...recordOf(records0, local0.patientId), ...local0, records: records0 }
+setLangInfo(state.lang)
 const listeners = new Set<() => void>()
-const notify = () => listeners.forEach((l) => l())
+const notify = () => {
+  setLangInfo(state.lang)
+  listeners.forEach((l) => l())
+}
 
 function pickShared(s: AppState): Shared {
   const o = {} as Shared

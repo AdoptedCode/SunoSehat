@@ -1452,6 +1452,47 @@ button.med-pill:active { transform: scale(0.97); }
 }
 .start .start-pill { background: rgba(255, 255, 255, 0.72); }
 
+/* ---------- v5: soft gradient behind the phone, centred orb, language picker ---------- */
+.stage { isolation: isolate; }
+.stage::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(38% 46% at 50% 50%, rgba(44, 195, 143, 0.16), transparent 70%),
+    radial-gradient(30% 40% at 34% 38%, rgba(26, 166, 214, 0.12), transparent 70%),
+    radial-gradient(30% 40% at 66% 64%, rgba(19, 124, 116, 0.12), transparent 70%);
+}
+
+.orb-block.centered { flex: 1; justify-content: center; gap: 14px; padding-top: 0; }
+.caregiver .orb-block.centered { gap: 8px; }
+.fit-sheet > * { flex-shrink: 0; }
+.fit-sheet > .orb-block.centered { flex-shrink: 1; min-height: 0; }
+.caregiver .fit-sheet { gap: 8px; }
+
+.sheet-label { margin: 2px 4px 8px; font-size: 13px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+.lang-row { display: flex; gap: 8px; margin-bottom: 18px; }
+.lang-pill {
+  flex: 1;
+  min-height: 52px;
+  border-radius: 999px;
+  border: 1.5px solid transparent;
+  background: #fff;
+  box-shadow: var(--shadow);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-weight: 700;
+  font-size: 17px;
+  color: var(--ink);
+  transition: transform 0.4s var(--spring), border-color 0.3s, background 0.3s, color 0.3s;
+}
+.lang-pill:active { transform: scale(0.95); }
+.lang-pill.on { border-color: var(--teal); background: var(--teal-soft); color: var(--deep); }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }

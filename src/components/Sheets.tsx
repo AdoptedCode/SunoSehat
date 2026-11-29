@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { PATIENTS } from '../lib/data'
+import { PATIENT_LANGS, PATIENTS } from '../lib/data'
 import { store, useStore } from '../lib/store'
 import { voice } from '../lib/voice'
 import { Icon } from './Icon'
@@ -49,9 +49,31 @@ export function PatientSheet() {
   const open = useStore((s) => s.sheet === 'patients')
   const id = useStore((s) => s.patientId)
   const records = useStore((s) => s.records)
+  const lang = useStore((s) => s.lang)
   if (!open) return null
   return (
     <Sheet title="Patients" onClose={() => store.set({ sheet: null })}>
+      <p className="sheet-label">Language</p>
+      <div className="lang-row" role="radiogroup" aria-label="Language the patient app speaks">
+        {PATIENT_LANGS.map((l) => (
+          <button
+            key={l.id}
+            role="radio"
+            aria-checked={l.id === lang}
+            aria-label={l.sub}
+            lang={l.id}
+            className={`lang-pill ${l.id === lang ? 'on' : ''}`}
+            onClick={() => {
+              voice.interrupt()
+              store.set({ lang: l.id })
+            }}
+          >
+            {l.id === lang && <Icon name="check" size={16} strokeWidth={2.6} />}
+            {l.label}
+          </button>
+        ))}
+      </div>
+      <p className="sheet-label">Patient</p>
       <ul className="pick-list">
         {PATIENTS.map((p) => {
           const rec = records[p.id]

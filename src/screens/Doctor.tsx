@@ -162,7 +162,7 @@ export function Doctor() {
       </header>
 
       <section className="fit-sheet">
-        <div className="orb-block">
+        <div className="orb-block centered">
           <Orb size={128} onClick={talk} label={listening ? 'Stop listening' : 'Tap and dictate'} />
           <VoiceLine prompt={sent ? 'Tap for the next one' : 'Tap and speak'} />
         </div>

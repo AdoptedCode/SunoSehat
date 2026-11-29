@@ -1,14 +1,13 @@
 // Patient conversations, all live: talk to the voice assistant, reminders at real times,
 // dose logging, symptoms, safety. Runs on Sunita's phone (the Patient app).
 
-import { L, MEDS, PATIENT, type Line, type MedId } from './data'
+import { L, LANG, MEDS, PATIENT, SPEECH_LANG, type Line, type MedId } from './data'
 import { parsePatient, type PatientParse } from './parser'
 import {
   addLog, consecutiveMisses, dateKey, dueAt, isDueToday, nextDueDose, store, toast, updateDose, type Dose,
 } from './store'
 import { CONFIDENCE_FLOOR, interruptThen, voice, type ListenResult } from './voice'
 
-const LANG = 'mr-IN'
 const say = (l: Line) => voice.speak(l)
 const MIN = 60000
 const MISSED_AFTER = 60 * MIN // no answer an hour after the dose time -> missed
@@ -41,7 +40,7 @@ async function flashUnclear() {
   await new Promise((r) => setTimeout(r, 900))
 }
 
-const hear = (timeoutMs = 8000): Promise<ListenResult> => voice.listen({ lang: LANG, timeoutMs })
+const hear = (timeoutMs = 8000): Promise<ListenResult> => voice.listen({ lang: SPEECH_LANG[LANG], timeoutMs })
 
 const doseOf = (medId: MedId) => store.get().doses.find((d) => d.medId === medId)
 const medsInOrder = (): MedId[] => [...new Set(store.get().doses.map((d) => d.medId))]

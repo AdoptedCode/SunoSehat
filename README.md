@@ -111,7 +111,22 @@ For her, *"khane ke baad"* (after food) matters more than "9:00 AM". So doses ar
 
 Rohan can change her breakfast, lunch and dinner times in **Meals**, and every reminder moves with them.
 
-## 🚀 Run it
+## 🐳 Run it with Docker (one command)
+
+```bash
+git clone https://github.com/AdoptedCode/SunoSehat.git
+cd SunoSehat
+docker compose up --build
+```
+
+Open **http://localhost:3000**. That's it.
+
+- **No API keys and no `.env` needed.** The app starts and shows its main screen with zero configuration.
+- **Port:** to use a different host port, copy `.env.example` to `.env` and set `APP_PORT` (default `3000`).
+- **Microphone:** browsers only allow the mic on `localhost` or HTTPS. Open it as `http://localhost:3000`, not by IP address. Over plain HTTP from another machine the app still opens, but the mic stays off and the tap buttons take over.
+- **How it's built:** two stages, Node 20 to build and nginx to serve the static files on port 3000. Stop it with `docker compose down`.
+
+## 🚀 Run it without Docker
 
 **You need:** [Node.js](https://nodejs.org) 18 or later, and **Chrome or Edge** (for the Web Speech API).
 
@@ -167,6 +182,10 @@ src/
 │   └── caregiverFlow.ts # "How is Aai?" / "Remind her" by voice
 ├── screens/             # Doctor, Patient, Caregiver
 └── components/          # Voice orb, sheets, patient picker, icons
+Dockerfile               # Node build → nginx on :3000
+docker-compose.yml       # docker compose up --build
+nginx.conf               # SPA fallback, mic permission header, asset caching
+.env.example             # Optional APP_PORT (no keys needed)
 ```
 
 

@@ -1,0 +1,8 @@
+services:
+  sunosehat:
+    build: .
+    image: sunosehat:latest
+    container_name: sunosehat
+    ports:
+      - "${APP_PORT:-3000}:3000"
+    restart: unless-stopped

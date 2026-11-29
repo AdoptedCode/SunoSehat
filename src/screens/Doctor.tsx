@@ -1,0 +1,218 @@
+import { DOCTOR, MEDS, PATIENT, PATIENTS, type Meal, type MedId, type Schedule } from '../lib/data'
+import { addRowByHand, allVerified, approve, confirmRow, editRow, newPrescription, sendTap, startDictation } from '../lib/doctorFlow'
+import { missingFields, rowState, store, useStore, type RxRow } from '../lib/store'
+import { voice } from '../lib/voice'
+import { Icon } from '../components/Icon'
+import { Sheet } from '../components/Sheets'
+import { Orb, VoiceLine, useVoice } from '../components/Voice'
+
+const MEAL_SHORT: Record<Meal, string> = { 'Before Food': 'empty stomach', 'After Breakfast': 'after breakfast', 'After Food': 'after food' }
+
+function meta(r: RxRow) {
+  const miss = missingFields(r)
+  const bits = [
+    r.doseMg !== undefined ? `${r.doseMg} mg` : '',
+    r.schedule ? r.schedule.toLowerCase() : '',
+    r.meal ? MEAL_SHORT[r.meal] : '',
+    r.days ? `${r.days} days` : '',
+  ].filter(Boolean)
+  if (rowState(r) === 'check') {
+    const med = MEDS[r.medId]
+    return r.doseMg !== undefined && r.doseMg !== med.strengthMg ? `Check: ${r.doseMg} mg? Usually ${med.strengthMg} mg` : `Check name: heard “${r.heardAs}”`
+  }
+  if (miss.length) return `${bits.join(' · ')}${bits.length ? ' · ' : ''}${miss.join(', ')} missing`
+  return bits.join(' · ')
+}
+
+function MedPill({ r }: { r: RxRow }) {
+  const st = rowState(r)
+  return (
+    <li>
+      <button className={`med-pill m-${st}`} onClick={() => store.set({ sheet: { edit: r.medId } })}>
+        <span className="mp-dot" aria-hidden="true">
+          {st === 'verified' ? <Icon name="check" size={16} strokeWidth={2.6} /> : st === 'missing' ? '?' : '!'}
+        </span>
+        <span className="mp-text">
+          <span className="mp-name">{MEDS[r.medId].name}</span>
+          <span className="mp-meta">{meta(r)}</span>
+        </span>
+      </button>
+    </li>
+  )
+}
+
+function Choice<T extends string | number>({ value, options, onPick, label }: { value?: T; options: [T, string][]; onPick: (v: T) => void; label: string }) {
+  return (
+    <div className="choice" role="radiogroup" aria-label={label}>
+      <p className="choice-label">{label}</p>
+      <div className="choice-row">
+        {options.map(([v, text]) => (
+          <button key={String(v)} role="radio" aria-checked={value === v} className={value === v ? 'on' : ''} onClick={() => onPick(v)}>
+            {text}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function EditSheet({ medId }: { medId: MedId }) {
+  const row = useStore((s) => s.draft?.rows.find((r) => r.medId === medId))
+  if (!row) return null
+  const med = MEDS[medId]
+  const st = rowState(row)
+  const close = () => store.set({ sheet: null })
+  const doseOptions: [number, string][] = [[med.strengthMg, `${med.strengthMg} mg`]]
+  if (row.doseMg && row.doseMg !== med.strengthMg) doseOptions.push([row.doseMg, `${row.doseMg} mg`])
+  return (
+    <Sheet title={med.name} onClose={close}>
+      <div className="edit-grid">
+        <Choice<number> label="Dose" value={row.doseMg} options={doseOptions} onPick={(v) => editRow(medId, { doseMg: v, confirmed: true })} />
+        <Choice<Schedule> label="When" value={row.schedule} options={[['Morning', 'Morning'], ['Afternoon', 'Afternoon'], ['Night', 'Night']]} onPick={(v) => editRow(medId, { schedule: v })} />
+        <Choice<Meal> label="Food" value={row.meal} options={[['Before Food', 'Empty stomach'], ['After Breakfast', 'After breakfast'], ['After Food', 'After food']]} onPick={(v) => editRow(medId, { meal: v })} />
+        <Choice<number> label="Days" value={row.days} options={[[5, '5'], [7, '7'], [14, '14'], [30, '30']]} onPick={(v) => editRow(medId, { days: v })} />
+      </div>
+      <button
+        className="pill-btn primary block"
+        onClick={() => {
+          if (st === 'check') confirmRow(medId)
+          close()
+        }}
+      >
+        <Icon name="check" /> {st === 'check' ? 'Confirm' : 'Done'}
+      </button>
+    </Sheet>
+  )
+}
+
+function ManualSheet() {
+  const rows = useStore((s) => s.draft?.rows ?? [])
+  return (
+    <Sheet title="Edit by hand" onClose={() => store.set({ sheet: null })}>
+      <div className="choice-row stack">
+        {(Object.keys(MEDS) as MedId[]).map((id) => {
+          const has = rows.some((r) => r.medId === id)
+          return (
+            <button
+              key={id}
+              className="pick"
+              onClick={() => {
+                if (!has) addRowByHand(id)
+                store.set({ sheet: { edit: id } })
+              }}
+            >
+              <span className="mini-avatar big">
+                <Icon name={has ? 'edit' : 'pill'} size={20} />
+              </span>
+              <span className="pick-text">
+                <span className="pick-name">{MEDS[id].name}</span>
+                <span className="pick-sub">{has ? 'Edit' : 'Add'}</span>
+              </span>
+            </button>
+          )
+        })}
+      </div>
+    </Sheet>
+  )
+}
+
+export function Doctor() {
+  const draft = useStore((s) => s.draft)
+  const sheet = useStore((s) => s.sheet)
+  const heard = useStore((s) => s.heardLanguage)
+  const patientId = useStore((s) => s.patientId)
+  const p = PATIENTS.find((x) => x.id === patientId)!
+  const status = useVoice((s) => s.status)
+  const listening = status === 'listening'
+  const rows = draft?.rows ?? []
+  const ready = allVerified(rows)
+  const approved = draft?.status === 'approved'
+  const sent = draft?.status === 'sent'
+  const hour = new Date().getHours()
+  const greet = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening'
+
+  const talk = () => {
+    if (listening) return voice.stopListening()
+    if (voice.busy) return voice.interrupt()
+    if (sent) newPrescription()
+    startDictation()
+  }
+
+  return (
+    <div className="screen-fit doctor">
+      <header className="hero fit-hero">
+        <p className="hello">
+          {greet}, {DOCTOR}
+        </p>
+        <button className="patient-card" onClick={() => store.set({ sheet: 'patients' })} aria-label="Change patient">
+          <span className="avatar">{p.initials}</span>
+          <span className="pc-text">
+            <span className="pp-name">
+              {p.name} ({p.age}
+              {p.sex})
+            </span>
+            <span className="pp-sub">{p.place}</span>
+          </span>
+          <Icon name="chevron" size={20} strokeWidth={2.2} className="pp-chev" />
+        </button>
+        <span className="auto-lang">
+          <Icon name="wave" size={16} />
+          {heard ? `Heard: ${heard}` : 'Auto language'}
+        </span>
+      </header>
+
+      <section className="fit-sheet">
+        <div className="orb-block">
+          <Orb size={128} onClick={talk} label={listening ? 'Stop listening' : 'Tap and dictate'} />
+          <VoiceLine prompt={sent ? 'Tap for the next one' : 'Tap and speak'} />
+        </div>
+
+        <div className="pill-row">
+          <span className="pill-btn label grow">
+            <Icon name="pill" size={18} /> Medicines{rows.length ? ` · ${rows.length}` : ''}
+          </span>
+          <button className="pill-btn soft" onClick={() => store.set({ sheet: 'manual' })}>
+            <Icon name="edit" size={18} /> Edit by hand
+          </button>
+        </div>
+
+        {rows.length === 0 ? (
+          <div className="pill-btn empty-pill block">
+            <Icon name="mic" size={18} /> Speak to add medicines
+          </div>
+        ) : (
+          <ul className="pill-list">
+            {rows.map((r) => (
+              <MedPill key={r.medId} r={r} />
+            ))}
+          </ul>
+        )}
+
+        <div className="pill-row fit-actions">
+          {sent ? (
+            <>
+              <span className="pill-btn done grow">
+                <Icon name="check" strokeWidth={2.4} /> Sent
+              </span>
+              <button className="pill-btn soft" onClick={newPrescription}>
+                New
+              </button>
+            </>
+          ) : (
+            <>
+              <button className="pill-btn soft grow" disabled={!ready || approved} onClick={() => approve()}>
+                <Icon name="check" /> {approved ? 'Approved' : 'Approve'}
+              </button>
+              <button className="pill-btn primary grow" disabled={!approved} onClick={sendTap}>
+                <Icon name="send" /> Send to {PATIENT.short.split(' ')[0]}
+              </button>
+            </>
+          )}
+        </div>
+      </section>
+
+      {sheet === 'manual' && <ManualSheet />}
+      {sheet && typeof sheet === 'object' && 'edit' in sheet && <EditSheet medId={sheet.edit} />}
+    </div>
+  )
+}

@@ -39,18 +39,6 @@ A text reminder doesn't help someone who can't read. **Voice is the only interfa
 
 There is no typing, no reading and no menus. She taps the orb and talks.
 
-## 📱 Three apps, one live system
-
-SunoSehat opens with an animated logo. Tap to begin, then choose who's using it. The pill you pick morphs into a phone.
-
-| | 🩺 Doctor | 👵 Patient | 👨‍👩‍👦 Caregiver |
-|---|---|---|---|
-| **Who** | Physician at a PHC or clinic | Sunita Deshmukh, 68 | Rohan, her son |
-| **Speaks** | English, Hinglish and Marathi, auto-detected | Marathi, with Hindi and English drug names | English |
-| **Does** | Dictates → checks → approves → sends | Asks questions, gets reminders, logs doses by voice | Watches doses, gets alerts, sends voice reminders |
-| **App replies in** | English | Marathi, with large captions | English |
-
-Open each app in its own browser tab and they **sync live**. Send a prescription from the Doctor tab and Sunita's phone chimes and announces it. Rohan's **Remind** button plays on her phone.
 
 ## 🗣️ The voice flow
 
@@ -142,19 +130,6 @@ Open **http://localhost:5173** and allow the microphone when asked.
 | `npm run build` | Type-check and build to `dist/` |
 | `npm run preview` | Serve the production build |
 
-### 🎬 A 2-minute live demo
-
-1. **Doctor:** tap the orb and say:
-   > *Patient la Amlodipine 5 mg sakali nashtya nantar dyaychi aahe, 30 diwasansathi. Ani Pan 40 sakali upashi poti.*
-
-   Pan 40 turns amber. Then say *"Pan 40 pan 30 diwas. Approve."*
-2. **Patient** (open it in a new tab with the button beside the phone): it chimes and announces the prescription. Tap the orb and say *"माझी औषधे समजावून सांगा"*.
-3. **Make a reminder ring now:** in **Caregiver → Meals**, set breakfast to about 31 minutes from now. Pan 40's reminder rings within a minute. Answer *"हो, आता घेतली"*.
-4. **Caregiver:** watch the dose turn ✅ live, then tap **Remind** to play a voice reminder on the Patient tab.
-
-> 💡 **Tips**
-> - Opening an app directly by URL shows a one-time **Tap to start**, because browsers block voice and the mic until you tap.
-> - If your computer has no Marathi voice, SunoSehat uses a Hindi voice (it reads Devanagari well) and shows the Marathi captions.
 
 ## 🧠 How it works
 

@@ -194,22 +194,7 @@ src/
 └── components/          # Voice orb, sheets, patient picker, icons
 ```
 
-## 🗺️ Roadmap
 
-- [ ] 📸 **Prescription photo → OCR** with a vision model, fuzzy-matched against the Jan Aushadhi and CDSCO drug lists
-- [ ] 🗣️ **Bhashini / Sarvam** speech for better Marathi recognition and natural Indic voices
-- [ ] 💬 **WhatsApp / SMS alerts** to caregivers, sent only with consent
-- [ ] 📞 **IVR calls** for patients on basic feature phones
-- [ ] 🏥 **ABHA / ABDM** import of digital prescriptions
-- [ ] 🔔 **Background push reminders** and offline audio cached on the phone
-
-## 🔒 Privacy
-
-Everything stays in your browser. There's no server, no account and no analytics. Speech recognition runs through the browser's own engine; in Chrome that means Google's speech service.
-
-> ⚠️ SunoSehat is a prototype for demonstration. It is not a medical device and doesn't replace advice from a doctor or pharmacist. All patients and data in it are fictional.
-
----
 
 <div align="center">
 

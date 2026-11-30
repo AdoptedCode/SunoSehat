@@ -13,7 +13,6 @@ A voice-first medication companion for patients who can't read an English prescr
 ![Vite](https://img.shields.io/badge/Vite-5-646cff?logo=vite&logoColor=white)
 ![Web Speech API](https://img.shields.io/badge/Voice-Web%20Speech%20API-137c74)
 ![Languages](https://img.shields.io/badge/Speaks-मराठी%20·%20हिंदी%20·%20English-2cc38f)
-![No backend](https://img.shields.io/badge/Backend-none%20needed-0b3b39)
 
 </div>
 

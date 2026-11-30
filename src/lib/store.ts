@@ -16,6 +16,8 @@ export interface RxRow {
   meal?: Meal
   days?: number
   confirmed: boolean // doctor confirmed a low-confidence match
+  source?: 'doctor' | 'caregiver' // caregiver = added from an uploaded prescription
+  addedAt?: number
 }
 
 export type RowState = 'verified' | 'missing' | 'check'
@@ -142,7 +144,19 @@ function readRecords(): Record<string, Shared> {
     return {}
   }
 }
-const recordOf = (records: Record<string, Shared>, id: string): Shared => ({ ...sharedInitial(), ...(records[id] ?? {}) })
+/** Older saved data has no row source: rows the history shows as uploaded by the caregiver get tagged. */
+function tagSources(r: Shared): Shared {
+  if (!r.sent || r.sent.rows.every((row) => row.source)) return r
+  const uploaded = r.log
+    .filter((e) => e.kind === 'sent' && e.text?.startsWith('Uploaded prescription:'))
+    .flatMap((e) => e.text!.slice('Uploaded prescription:'.length).split(',').map((n) => n.trim()))
+  const inDraft = (id: MedId) => !!r.draft?.rows.some((d) => d.medId === id)
+  const rows = r.sent.rows.map((row) =>
+    row.source ? row : { ...row, source: uploaded.includes(MEDS[row.medId].name) && !inDraft(row.medId) ? ('caregiver' as const) : ('doctor' as const) },
+  )
+  return { ...r, sent: { ...r.sent, rows } }
+}
+const recordOf = (records: Record<string, Shared>, id: string): Shared => tagSources({ ...sharedInitial(), ...(records[id] ?? {}) })
 
 function readLocal(): Local {
   try {

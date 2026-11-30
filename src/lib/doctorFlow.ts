@@ -227,15 +227,20 @@ export function approve(speak = true) {
 export async function send() {
   const s = store.get()
   if (!s.draft || s.draft.status === 'draft') return
-  const rx: Rx = { ...s.draft, status: 'sent', sentAt: Date.now() }
+  const mine = s.draft.rows.map((r) => ({ ...r, source: 'doctor' as const }))
+  // Medicines the caregiver added from an uploaded prescription stay, unless the doctor prescribes them now.
+  const uploads = (s.sent?.rows ?? []).filter((r) => r.source === 'caregiver' && !mine.some((m) => m.medId === r.medId))
+  const at = Date.now()
+  const rx: Rx = { ...s.draft, status: 'sent', sentAt: at, rows: [...mine, ...uploads] }
+  const keptDoses = s.doses.filter((d) => uploads.some((u) => u.medId === d.medId))
   store.set({
-    draft: rx,
+    draft: { ...s.draft, status: 'sent', sentAt: at, rows: mine },
     sent: rx,
-    doses: buildDoses(rx, s.routine),
+    doses: [...buildDoses({ ...rx, rows: mine }, s.routine), ...keptDoses].sort((a, b) => a.time.localeCompare(b.time)),
     selectedMed: null,
     callDoctor: false,
   })
-  addLog('sent', undefined, rx.rows.map((r) => MEDS[r.medId].name).join(', '))
+  addLog('sent', undefined, mine.map((r) => MEDS[r.medId].name).join(', '))
   toast(`Sent to ${PATIENT.short}'s phone`)
   await voice.speak(en(`Prescription verified and sent to ${PATIENT.short}.`))
 }

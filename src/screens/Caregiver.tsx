@@ -6,6 +6,7 @@ import { voice } from '../lib/voice'
 import { Icon } from '../components/Icon'
 import { Sheet } from '../components/Sheets'
 import { Orb, VoiceLine, useVoice } from '../components/Voice'
+import { useOrbMove } from '../components/OrbMove'
 
 const DOSE_TEXT: Record<Dose['status'], string> = {
   upcoming: 'Upcoming',
@@ -123,10 +124,16 @@ export function Caregiver() {
     voice.interrupt()
     requestNudge()
   }
+  // no medicines: orb in the middle; medicines: orb glides to the header's top-right
+  const docked = !!sent
+  const orbRef = useOrbMove(docked ? 'docked' : 'center')
+  const orbLabel = listening ? 'Stop listening' : `Ask about ${PATIENT.relation}`
+  const prompt = `Ask “How is ${PATIENT.relation}?”`
 
   return (
     <div className="screen-fit caregiver">
-      <header className="hero fit-hero">
+      <header className="hero fit-hero care-hero">
+        <div className="care-hero-main">
         <div className="care-top">
           <div className="avatar">{PATIENT.caregiver.slice(0, 1)}{PATIENT.name.split(' ')[1]?.[0]}</div>
           <p className="hello strong">Hi {PATIENT.caregiver}</p>
@@ -148,10 +155,30 @@ export function Caregiver() {
             <span className="care-none">{sent ? 'Starts tomorrow' : 'No prescription yet'}</span>
           )}
         </p>
+        {docked && (
+          <div className="dock-caption">
+            <VoiceLine prompt={prompt} />
+          </div>
+        )}
+        </div>
+        {docked && (
+          <div className="orb-slot" ref={orbRef}>
+            <Orb size={68} onClick={caregiverTalk} label={orbLabel} />
+          </div>
+        )}
       </header>
 
       <section className="fit-sheet">
         <WeekStrip />
+
+        {!docked && (
+          <div className="orb-block centered">
+            <div className="orb-slot" ref={orbRef}>
+              <Orb size={120} onClick={caregiverTalk} label={orbLabel} />
+            </div>
+            <VoiceLine prompt={prompt} />
+          </div>
+        )}
 
         {alert && (
           <button className="pill-btn danger block" onClick={nudge}>
@@ -159,10 +186,6 @@ export function Caregiver() {
           </button>
         )}
 
-        <div className="orb-block centered">
-          <Orb size={alert || doses.length > 2 ? 56 : sent ? 88 : 116} onClick={caregiverTalk} label={listening ? 'Stop listening' : `Ask about ${PATIENT.relation}`} />
-          <VoiceLine prompt={`Ask “How is ${PATIENT.relation}?”`} />
-        </div>
 
         {sent ? (
           <ul className="pill-list tight scrolly">

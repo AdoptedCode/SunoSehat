@@ -291,7 +291,7 @@ export function addScannedToReminders() {
   const rows = scan.rows
   if (!rows.length || rows.some((r) => rowState(r) !== 'verified')) return
   const s = store.get()
-  const clean: RxRow[] = rows.map(({ note: _n, ...r }) => ({ ...r, confirmed: true }))
+  const clean: RxRow[] = rows.map(({ note: _n, ...r }) => ({ ...r, confirmed: true, source: 'caregiver' as const, addedAt: Date.now() }))
   const ids = new Set(clean.map((r) => r.medId))
   const base: Rx = s.sent ?? { patientId: PATIENT.id, rows: [], status: 'sent' }
   const rx: Rx = { ...base, status: 'sent', sentAt: Date.now(), rows: [...base.rows.filter((r) => !ids.has(r.medId)), ...clean] }

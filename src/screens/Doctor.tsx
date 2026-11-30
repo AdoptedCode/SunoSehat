@@ -5,6 +5,7 @@ import { voice } from '../lib/voice'
 import { Icon } from '../components/Icon'
 import { Sheet } from '../components/Sheets'
 import { Orb, VoiceLine, useVoice } from '../components/Voice'
+import { useOrbMove } from '../components/OrbMove'
 
 // Stable empty list: a fresh [] in a store selector re-renders forever.
 const NO_ROWS: RxRow[] = []
@@ -40,6 +41,31 @@ function MedPill({ r }: { r: RxRow }) {
           <span className="mp-meta">{meta(r)}</span>
         </span>
       </button>
+    </li>
+  )
+}
+
+/** A medicine the caregiver added from an uploaded prescription (read-only for the doctor). */
+function UploadPill({ r }: { r: RxRow }) {
+  const bits = [
+    r.doseMg !== undefined ? `${r.doseMg} mg` : '',
+    r.schedule ? r.schedule.toLowerCase() : '',
+    r.meal ? MEAL_SHORT[r.meal] : '',
+    r.days ? `${r.days} days` : '',
+  ].filter(Boolean)
+  return (
+    <li>
+      <div className="med-pill m-upload" aria-label={`${MEDS[r.medId].name}, uploaded by ${PATIENT.caregiver} as a reminder`}>
+        <span className="mp-dot" aria-hidden="true">
+          <Icon name="camera" size={17} />
+        </span>
+        <span className="mp-text">
+          <span className="mp-name">
+            {MEDS[r.medId].name} <span className="mp-tag">Caregiver upload</span>
+          </span>
+          <span className="mp-meta">Reminder set by {PATIENT.caregiver} · {bits.join(' · ')}</span>
+        </span>
+      </div>
     </li>
   )
 }
@@ -168,6 +194,12 @@ export function Doctor() {
   const status = useVoice((s) => s.status)
   const listening = status === 'listening'
   const rows = draft?.rows ?? []
+  const sentRx = useStore((s) => s.sent)
+  const uploads = (sentRx?.rows ?? []).filter((u) => u.source === 'caregiver' && !rows.some((r) => r.medId === u.medId))
+  const listed = rows.length + uploads.length
+  // no medicines: orb in the middle; medicines: orb glides to the header's top-right
+  const docked = listed > 0
+  const orbRef = useOrbMove(docked ? 'docked' : 'center')
   const ready = allVerified(rows)
   const approved = draft?.status === 'approved'
   const sent = draft?.status === 'sent'
@@ -184,9 +216,23 @@ export function Doctor() {
   return (
     <div className="screen-fit doctor">
       <header className="hero fit-hero">
-        <p className="hello">
-          {greet}, {DOCTOR}
-        </p>
+        <div className="hero-row">
+          <div className="hero-row-main">
+            <p className="hello">
+              {greet}, {DOCTOR}
+            </p>
+            {docked && (
+              <div className="dock-caption">
+                <VoiceLine prompt={sent ? 'Tap for the next one' : 'Tap to add more'} />
+              </div>
+            )}
+          </div>
+          {docked && (
+            <div className="orb-slot" ref={orbRef}>
+              <Orb size={60} onClick={talk} label={listening ? 'Stop listening' : 'Tap and dictate'} />
+            </div>
+          )}
+        </div>
         <button className="patient-card" onClick={() => store.set({ sheet: 'patients' })} aria-label="Change patient">
           <span className="avatar">{p.initials}</span>
           <span className="pc-text">
@@ -205,10 +251,14 @@ export function Doctor() {
       </header>
 
       <section className="fit-sheet">
-        <div className="orb-block centered">
-          <Orb size={rows.length > 3 ? 72 : rows.length > 2 ? 100 : 128} onClick={talk} label={listening ? 'Stop listening' : 'Tap and dictate'} />
-          <VoiceLine prompt={sent ? 'Tap for the next one' : 'Speak to add medicines'} />
-        </div>
+        {!docked && (
+          <div className="orb-block centered">
+            <div className="orb-slot" ref={orbRef}>
+              <Orb size={128} onClick={talk} label={listening ? 'Stop listening' : 'Tap and dictate'} />
+            </div>
+            <VoiceLine prompt="Speak to add medicines" />
+          </div>
+        )}
 
         <div className="pill-row">
           <button
@@ -225,10 +275,13 @@ export function Doctor() {
           </button>
         </div>
 
-        {rows.length > 0 && (
+        {listed > 0 && (
           <ul className="pill-list scrolly">
             {rows.map((r) => (
               <MedPill key={r.medId} r={r} />
+            ))}
+            {uploads.map((r) => (
+              <UploadPill key={`up-${r.medId}`} r={r} />
             ))}
           </ul>
         )}

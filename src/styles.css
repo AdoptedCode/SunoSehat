@@ -1562,6 +1562,25 @@ button.med-pill:active { transform: scale(0.97); }
 .rx-actions { margin-top: 4px; }
 .rx-actions label.pill-btn { cursor: pointer; }
 
+/* ---------- caregiver: voice orb in the header; doctor: caregiver uploads ---------- */
+.care-hero { display: flex; align-items: flex-start; gap: 12px; }
+.care-hero-main { flex: 1; min-width: 0; }
+.hero-row { display: flex; align-items: flex-start; gap: 12px; }
+.hero-row-main { flex: 1; min-width: 0; }
+.orb-slot { flex: none; transform-origin: 0 0; will-change: transform; }
+.care-hero > .orb-slot { margin-top: 2px; }
+.hero-row > .orb-slot { margin-top: -4px; }
+.dock-caption { animation: dock-fade 0.6s 0.25s var(--ease) both; }
+.dock-caption .voice-line { min-height: 0; max-width: none; text-align: left; align-items: flex-start; margin-top: 4px; gap: 0; }
+.dock-caption .vl-main { font-size: 15px; -webkit-line-clamp: 2; }
+.dock-caption .vl-sub { display: none; }
+@keyframes dock-fade { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+.doctor .fit-sheet > .pill-list.scrolly { flex: 1; }
+.caregiver .fit-sheet > .pill-list.scrolly { flex: 1; }
+.fit-sheet .m-upload { border: 1.5px dashed var(--teal); background: #f3fbf9; }
+.fit-sheet .m-upload .mp-dot { background: var(--teal-soft); color: var(--teal); }
+.mp-tag { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 999px; background: var(--teal-soft); color: var(--deep); font-size: 11px; font-weight: 700; vertical-align: 2px; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }

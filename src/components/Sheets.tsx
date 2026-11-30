@@ -3,6 +3,7 @@ import { PATIENT_LANGS, PATIENTS } from '../lib/data'
 import { store, useStore } from '../lib/store'
 import { voice } from '../lib/voice'
 import { Icon } from './Icon'
+import { UploadRxButton } from './UploadRx'
 
 /** iOS-style bottom sheet inside the phone. */
 export function Sheet({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
@@ -50,10 +51,12 @@ export function PatientSheet() {
   const id = useStore((s) => s.patientId)
   const records = useStore((s) => s.records)
   const lang = useStore((s) => s.lang)
+  const role = useStore((s) => s.role)
   if (!open) return null
   return (
     <Sheet title="Patients" onClose={() => store.set({ sheet: null })}>
-      <p className="sheet-label">Language</p>
+      {role === 'caregiver' && <UploadRxButton />}
+      <p className="sheet-label">Language · {PATIENTS.find((p) => p.id === id)!.name.split(' ')[0]}</p>
       <div className="lang-row" role="radiogroup" aria-label="Language the patient app speaks">
         {PATIENT_LANGS.map((l) => (
           <button

@@ -1,7 +1,7 @@
 type Name =
   | 'mic' | 'sun' | 'moon' | 'sunrise' | 'plateEmpty' | 'plateFull' | 'check' | 'bell' | 'phone' | 'alert'
   | 'stethoscope' | 'user' | 'heart' | 'clock' | 'pill' | 'send' | 'edit' | 'bug' | 'sos' | 'history'
-  | 'family' | 'home' | 'refresh' | 'x' | 'wave' | 'speaker' | 'snooze' | 'wifiOff' | 'chat' | 'chevron' | 'plus'
+  | 'family' | 'home' | 'refresh' | 'x' | 'wave' | 'speaker' | 'snooze' | 'wifiOff' | 'chat' | 'chevron' | 'plus' | 'camera'
 
 const P: Record<Name, JSX.Element> = {
   mic: <><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></>,
@@ -33,6 +33,7 @@ const P: Record<Name, JSX.Element> = {
   snooze: <><circle cx="12" cy="13" r="8" /><path d="M9 10h6l-6 6h6M5 3L2 6M19 3l3 3" /></>,
   wifiOff: <><path d="M2 2l20 20M8.5 16.4a5 5 0 0 1 7 0M5 12.9a10 10 0 0 1 5.2-2.8M19 12.9a10 10 0 0 0-2.4-1.7M2 8.8a15 15 0 0 1 4.2-2.7M22 8.8A15 15 0 0 0 10.7 5" /><path d="M12 20h.01" /></>,
   plus: <path d="M12 5v14M5 12h14" />,
+  camera: <><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z" /><circle cx="12" cy="13.5" r="3.5" /></>,
   chevron: <path d='M9 5l7 7-7 7' />,
   chat: <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />,
 }

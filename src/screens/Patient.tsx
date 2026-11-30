@@ -1,6 +1,6 @@
 import { L, LANG, MEDS, PATIENT, patientName, ui, whenWords } from '../lib/data'
 import { dismissReminder, tapSnooze, tapTaken, talk } from '../lib/patientFlow'
-import { dateKey, fmtTime, isDueToday, store, useStore, type Dose } from '../lib/store'
+import { dateKey, fmtTime, isDueToday, store, upcomingDose, useStore, type Dose } from '../lib/store'
 import { voice } from '../lib/voice'
 import { Icon } from '../components/Icon'
 import { Sheet } from '../components/Sheets'
@@ -159,7 +159,7 @@ export function Patient() {
   const t = ui()
   const today = doses.filter(isDueToday)
   const taken = today.filter((d) => d.status === 'taken').length
-  const next = doses.find((d) => d.status !== 'taken' && d.status !== 'missed') ?? doses.find((d) => d.dueDate > dateKey())
+  const next = upcomingDose(doses)
 
   return (
     <div className="screen-fit patient">

@@ -6,6 +6,7 @@ import { voice } from './lib/voice'
 import { Icon } from './components/Icon'
 import { Toast, useVoice } from './components/Voice'
 import { PatientPill, PatientSheet } from './components/Sheets'
+import { UploadRxSheet } from './components/UploadRx'
 import { Doctor } from './screens/Doctor'
 import { Patient } from './screens/Patient'
 import { Caregiver } from './screens/Caregiver'
@@ -303,6 +304,7 @@ function Shell({ role }: { role: Role }) {
           {role === 'caregiver' && <Caregiver />}
         </div>
         <PatientSheet />
+        <UploadRxSheet />
         <Toast />
         {gate && (
           <button

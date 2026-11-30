@@ -6,6 +6,9 @@ import { Icon } from '../components/Icon'
 import { Sheet } from '../components/Sheets'
 import { Orb, VoiceLine, useVoice } from '../components/Voice'
 
+// Stable empty list: a fresh [] in a store selector re-renders forever.
+const NO_ROWS: RxRow[] = []
+
 const MEAL_SHORT: Record<Meal, string> = { 'Before Food': 'empty stomach', 'After Breakfast': 'after breakfast', 'After Food': 'after food' }
 
 function meta(r: RxRow) {
@@ -41,7 +44,7 @@ function MedPill({ r }: { r: RxRow }) {
   )
 }
 
-function Choice<T extends string | number>({ value, options, onPick, label }: { value?: T; options: [T, string][]; onPick: (v: T) => void; label: string }) {
+export function Choice<T extends string | number>({ value, options, onPick, label }: { value?: T; options: [T, string][]; onPick: (v: T) => void; label: string }) {
   return (
     <div className="choice" role="radiogroup" aria-label={label}>
       <p className="choice-label">{label}</p>
@@ -91,7 +94,7 @@ function EditSheet({ medId }: { medId: MedId }) {
 }
 
 function AddSheet() {
-  const rows = useStore((s) => s.draft?.status === 'sent' ? [] : s.draft?.rows ?? [])
+  const rows = useStore((s) => (s.draft?.status === 'sent' ? NO_ROWS : s.draft?.rows ?? NO_ROWS))
   return (
     <Sheet title="Add medicine" onClose={() => store.set({ sheet: null })}>
       <ul className="pick-list">
@@ -126,7 +129,7 @@ function AddSheet() {
 }
 
 function ManualSheet() {
-  const rows = useStore((s) => s.draft?.rows ?? [])
+  const rows = useStore((s) => s.draft?.rows ?? NO_ROWS)
   return (
     <Sheet title="Edit by hand" onClose={() => store.set({ sheet: null })}>
       <div className="choice-row stack">

@@ -76,7 +76,7 @@ export interface Local {
   highlightMed: MedId | null
   toast: string | null
   heardLanguage: string
-  sheet: null | 'patients' | 'pills' | 'add' | 'history' | 'routine' | 'manual' | { edit: MedId }
+  sheet: null | 'patients' | 'pills' | 'add' | 'upload' | 'history' | 'routine' | 'manual' | { edit: MedId }
 }
 
 export type AppState = Shared & Local & { records: Record<string, Shared> }
@@ -342,6 +342,20 @@ export function consecutiveMisses(log: LogEvent[]): number {
 }
 
 export const isDueToday = (d: Dose) => d.dueDate === dateKey()
+/** The dose that will actually ring next, by real due time (not by clock time of day). */
+export function upcomingDose(doses: Dose[]): Dose | undefined {
+  const today = dateKey()
+  let best: { d: Dose; at: number } | undefined
+  for (const d of doses) {
+    let at: number
+    if (d.status === 'taken' || d.status === 'missed') {
+      if (d.schedule === 'Now') continue // one-off
+      at = dueAt({ time: d.time, dueDate: d.dueDate > today ? d.dueDate : tomorrowKey() })
+    } else at = d.snoozeUntil ?? dueAt(d)
+    if (!best || at < best.at) best = { d, at }
+  }
+  return best?.d
+}
 
 export function nextDueDose(s: Shared): Dose | undefined {
   return s.doses.find((d) => isDueToday(d) && d.status !== 'taken' && d.status !== 'missed')

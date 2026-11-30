@@ -7,6 +7,7 @@ import { Icon } from './components/Icon'
 import { Toast, useVoice } from './components/Voice'
 import { PatientPill, PatientSheet } from './components/Sheets'
 import { UploadRxSheet } from './components/UploadRx'
+import { isFirebaseConfigured } from './lib/firebase'
 import { Doctor } from './screens/Doctor'
 import { Patient } from './screens/Patient'
 import { Caregiver } from './screens/Caregiver'
@@ -264,6 +265,10 @@ function Shell({ role }: { role: Role }) {
         ))}
       </nav>
       <div className="side side-bottom">
+        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: isFirebaseConfigured() ? '#34d399' : '#94a3b8', padding: '4px 10px', background: 'rgba(255,255,255,0.06)', borderRadius: '999px', backdropFilter: 'blur(8px)' }}>
+          <span style={{ width: 8, height: 8, borderRadius: '50%', backgroundColor: isFirebaseConfigured() ? '#34d399' : '#94a3b8' }} />
+          <span>{isFirebaseConfigured() ? 'Firebase: Connected' : 'Firebase: Local Mode'}</span>
+        </div>
         <button
           className="side-btn ghost"
           onClick={() => {

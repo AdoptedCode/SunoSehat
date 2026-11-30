@@ -236,11 +236,19 @@ async function converse() {
 }
 
 /** The orb: tap to talk, tap again to stop. */
-export function talk() {
+export async function talk() {
   if (voice.busy) {
     if (voice.isListening) voice.stopListening()
     else voice.interrupt()
     return
+  }
+  if (typeof navigator !== 'undefined' && navigator.mediaDevices?.getUserMedia) {
+    try {
+      const s = await navigator.mediaDevices.getUserMedia({ audio: true })
+      s.getTracks().forEach((t) => t.stop())
+    } catch {
+      store.set({ toast: 'Microphone is blocked. Click the icon in your address bar to Allow.' })
+    }
   }
   void voice.flow(converse)
 }

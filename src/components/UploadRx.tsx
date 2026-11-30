@@ -1,6 +1,7 @@
 import { useRef } from 'react'
 import { MEDS, PATIENT, type Meal, type MedId, type Schedule } from '../lib/data'
 import { missingFields, rowState, store, useStore } from '../lib/store'
+import { voice } from '../lib/voice'
 import {
   addScanRow, addScannedToReminders, editScanRow, removeScanRow, resetScan, scanPrescription, scanStore, useScan,
   type ScannedRow,
@@ -193,6 +194,37 @@ export function UploadRxSheet() {
                 }}
               />
             </label>
+          )}
+          {sc.phase === 'review' && (
+            <button
+              className="pill-btn soft"
+              onClick={async () => {
+                if (!sc.rows.length) return
+                const lang = store.get().lang
+                let script = ''
+                let speechLang: 'mr-IN' | 'hi-IN' | 'en-IN' = 'en-IN'
+                let roman = ''
+
+                if (lang === 'mr') {
+                  speechLang = 'mr-IN'
+                  script = `प्रिस्क्रिप्शन: ${sc.rows.map((r, i) => `गोळी ${i + 1}: ${MEDS[r.medId].mr}, ${r.doseMg ?? MEDS[r.medId].strengthMg} मिलीग्रॅम, ${r.schedule === 'Morning' ? 'सकाळी' : r.schedule === 'Night' ? 'रात्री' : 'दुपारी'} ${r.meal === 'Before Food' ? 'उपाशीपोटी' : 'जेवणानंतर'}, ${r.days ?? 30} दिवस`).join('. ')}`
+                  roman = `Prescription: ${sc.rows.map((r, i) => `goli ${i + 1}: ${MEDS[r.medId].name}, ${r.doseMg ?? MEDS[r.medId].strengthMg} mg, ${r.schedule?.toLowerCase()} ${r.meal === 'Before Food' ? 'empty stomach' : 'after food'}, ${r.days ?? 30} days`).join('. ')}`
+                } else if (lang === 'hi') {
+                  speechLang = 'hi-IN'
+                  script = `पर्चा: ${sc.rows.map((r, i) => `दवा ${i + 1}: ${MEDS[r.medId].hi}, ${r.doseMg ?? MEDS[r.medId].strengthMg} मिलीग्राम, ${r.schedule === 'Morning' ? 'सुबह' : r.schedule === 'Night' ? 'रात को' : 'दोपहर'} ${r.meal === 'Before Food' ? 'खाली पेट' : 'खाने के बाद'}, ${r.days ?? 30} दिन`).join('. ')}`
+                  roman = `Prescription: ${sc.rows.map((r, i) => `dawa ${i + 1}: ${MEDS[r.medId].name}, ${r.doseMg ?? MEDS[r.medId].strengthMg} mg, ${r.schedule?.toLowerCase()} ${r.meal === 'Before Food' ? 'empty stomach' : 'after food'}, ${r.days ?? 30} days`).join('. ')}`
+                } else {
+                  speechLang = 'en-IN'
+                  script = `Prescription: ${sc.rows.map((r, i) => `Medicine ${i + 1}: ${MEDS[r.medId].name} ${r.doseMg ?? MEDS[r.medId].strengthMg} mg, ${r.schedule?.toLowerCase()} ${r.meal === 'Before Food' ? 'empty stomach' : 'after food'} for ${r.days ?? 30} days`).join('. ')}`
+                  roman = script
+                }
+
+                await voice.speak({ text: script, roman, lang: speechLang })
+              }}
+              title="Read prescription aloud"
+            >
+              <Icon name="speaker" size={18} /> Listen
+            </button>
           )}
           {sc.phase === 'review' && (
             <button className="pill-btn primary grow" disabled={!ready} onClick={addScannedToReminders}>

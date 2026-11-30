@@ -41,18 +41,69 @@ type AnyRec = any
 const SR: AnyRec =
   typeof window !== 'undefined' ? (window as AnyRec).SpeechRecognition || (window as AnyRec).webkitSpeechRecognition : null
 
-function pickVoice(lang: string): SpeechSynthesisVoice | null {
+interface PickedVoice {
+  voice: SpeechSynthesisVoice | null
+  useRoman: boolean
+}
+
+function pickVoice(lang: string): PickedVoice {
   const voices = window.speechSynthesis?.getVoices() ?? []
   const by = (p: (v: SpeechSynthesisVoice) => boolean) => voices.find(p) ?? null
   const base = lang.split('-')[0]
-  return (
-    by((v) => v.lang.replace('_', '-') === lang) ||
-    by((v) => v.lang.startsWith(base)) ||
-    // No Marathi voice: Hindi reads Devanagari well; captions carry the Marathi.
-    (base === 'mr' ? by((v) => v.lang.replace('_', '-') === 'hi-IN') || by((v) => v.lang.startsWith('hi')) : null) ||
-    (base === 'en' ? by((v) => /en-(IN|GB)/.test(v.lang.replace('_', '-'))) || by((v) => v.lang.startsWith('en')) : null) ||
-    null
-  )
+
+  // 1. Exact match for requested language (mr-IN, hi-IN, en-IN)
+  const exact = by((v) => v.lang.replace('_', '-').toLowerCase() === lang.toLowerCase()) ||
+                by((v) => v.lang.toLowerCase().startsWith(base))
+  if (exact) return { voice: exact, useRoman: false }
+
+  // 2. For Marathi (mr): Hindi voices read Devanagari accurately
+  if (base === 'mr') {
+    const hindi = by((v) => v.lang.replace('_', '-').toLowerCase() === 'hi-in') ||
+                  by((v) => v.lang.toLowerCase().startsWith('hi')) ||
+                  by((v) => v.name.toLowerCase().includes('hindi'))
+    if (hindi) return { voice: hindi, useRoman: false }
+  }
+
+  // 3. Indian English voice
+  const indianEn = by((v) => /en[-_]in/i.test(v.lang)) || by((v) => /india/i.test(v.name))
+  if (indianEn) return { voice: indianEn, useRoman: base !== 'en' }
+
+  // 4. Any English voice
+  const anyEn = by((v) => v.lang.toLowerCase().startsWith('en'))
+  if (anyEn) return { voice: anyEn, useRoman: base !== 'en' }
+
+  const def = voices.find((v) => v.default) || voices[0] || null
+  return { voice: def, useRoman: base !== 'en' }
+}
+
+function playAudioTTS(text: string, lang: string): Promise<boolean> {
+  return new Promise((resolve) => {
+    if (typeof window === 'undefined' || !navigator.onLine || !text.trim()) return resolve(false)
+    const tl = lang.startsWith('mr') ? 'mr' : lang.startsWith('hi') ? 'hi' : 'en-IN'
+    const cleanText = text.slice(0, 200).replace(/[^\p{L}\p{N}\s.,?!।]/gu, ' ')
+    const url = `https://translate.google.com/translate_tts?ie=UTF-8&tl=${tl}&client=tw-ob&q=${encodeURIComponent(cleanText)}`
+    const audio = new Audio(url)
+    let done = false
+    const finish = (ok: boolean) => {
+      if (done) return
+      done = true
+      activeCancel = null
+      resolve(ok)
+    }
+    audio.onended = () => finish(true)
+    audio.onerror = () => finish(false)
+    activeCancel = () => {
+      try {
+        audio.pause()
+        audio.currentTime = 0
+      } catch {}
+      finish(true)
+    }
+    const p = audio.play()
+    if (p && typeof p.catch === 'function') {
+      p.catch(() => finish(false))
+    }
+  })
 }
 
 let activeCancel: (() => void) | null = null
@@ -138,7 +189,16 @@ export const WebSpeechProvider: SpeechProvider = {
     }
   },
 
-  speak(line) {
+  async speak(line) {
+    // 1. First attempt: High-fidelity native speech stream when online
+    if (typeof window !== 'undefined' && navigator.onLine) {
+      try {
+        const ok = await playAudioTTS(line.text, line.lang)
+        if (ok) return `Cloud TTS (${line.lang})`
+      } catch {}
+    }
+
+    // 2. Second attempt: On-device Web Speech Synthesis with smart Romanization fallback
     return new Promise((resolveOuter) => {
       let finished = false
       const resolve = (v: string) => {
@@ -148,11 +208,13 @@ export const WebSpeechProvider: SpeechProvider = {
         resolveOuter(v)
       }
       const synth = window.speechSynthesis
-      const voice = pickVoice(line.lang)
+      const { voice, useRoman } = pickVoice(line.lang)
       const name = voice ? `${voice.name} (${voice.lang})` : 'none'
-      // Chrome cuts long utterances: speak sentence by sentence.
-      const parts = line.text.match(/[^.?!।]+[.?!।]?/g)?.map((s) => s.trim()).filter(Boolean) ?? [line.text]
-      const estimate = Math.max(1400, line.text.length * 75)
+
+      const speechText = (useRoman && line.roman ? line.roman : line.text)
+      const parts = speechText.match(/[^.?!।]+[.?!।]?/g)?.map((s) => s.trim()).filter(Boolean) ?? [speechText]
+      const estimate = Math.max(1400, speechText.length * 75)
+
       if (!synth || !voice) {
         // No usable voice: let the caption be read, then continue.
         const t = setTimeout(() => resolve(name), Math.min(estimate, 3500))
@@ -179,7 +241,7 @@ export const WebSpeechProvider: SpeechProvider = {
         const u = new SpeechSynthesisUtterance(parts[i++])
         u.voice = voice
         u.lang = voice.lang
-        u.rate = line.lang === 'en-IN' ? 1 : 0.9
+        u.rate = line.lang === 'en-IN' ? 1 : 0.92
         u.onend = next
         u.onerror = next
         synth.speak(u)

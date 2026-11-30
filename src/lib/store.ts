@@ -5,6 +5,7 @@
 
 import { useSyncExternalStore } from 'react'
 import { MEDS, PATIENTS, setLangInfo, setPatientInfo, type Meal, type PatientLang, type MedId, type Role, type Schedule } from './data'
+import { savePatientRecordToFirebase, subscribeToPatientRecords, isFirebaseConfigured } from './firebase'
 
 export interface RxRow {
   medId: MedId
@@ -193,9 +194,11 @@ export const store = {
     state = { ...state, ...p }
     if (SHARED_KEYS.some((k) => k in p)) {
       // re-read so a write from another tab about another patient is never lost
-      const records = { ...readRecords(), [state.patientId]: pickShared(state) }
+      const sharedRecord = pickShared(state)
+      const records = { ...readRecords(), [state.patientId]: sharedRecord }
       state.records = records
       storage.set(SHARED_KEY, JSON.stringify(records))
+      savePatientRecordToFirebase(state.patientId, sharedRecord)
     }
     if ('debug' in p || 'patientId' in p)
       storage.set(LOCAL_KEY, JSON.stringify({ debug: state.debug, patientId: state.patientId }))
@@ -226,6 +229,23 @@ if (typeof window !== 'undefined') {
     if (e.key !== SHARED_KEY) return
     const records = e.newValue ? JSON.parse(e.newValue) : {}
     state = { ...state, ...recordOf(records, state.patientId), records }
+    notify()
+  })
+
+  // Firebase Real-time cloud sync
+  subscribeToPatientRecords((patientId, remoteShared) => {
+    const curRecords = readRecords()
+    const curPatientData = curRecords[patientId]
+    if (curPatientData && JSON.stringify(curPatientData) === JSON.stringify(remoteShared)) {
+      return
+    }
+    const updatedRecords = { ...curRecords, [patientId]: remoteShared }
+    storage.set(SHARED_KEY, JSON.stringify(updatedRecords))
+    if (state.patientId === patientId) {
+      state = { ...state, ...remoteShared, records: updatedRecords }
+    } else {
+      state = { ...state, records: updatedRecords }
+    }
     notify()
   })
 }

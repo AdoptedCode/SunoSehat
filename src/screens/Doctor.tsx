@@ -206,10 +206,18 @@ export function Doctor() {
   const hour = new Date().getHours()
   const greet = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening'
 
-  const talk = () => {
+  const talk = async () => {
     if (listening) return voice.stopListening()
     if (voice.busy) return voice.interrupt()
     if (sent) newPrescription()
+    if (typeof navigator !== 'undefined' && navigator.mediaDevices?.getUserMedia) {
+      try {
+        const s = await navigator.mediaDevices.getUserMedia({ audio: true })
+        s.getTracks().forEach((t) => t.stop())
+      } catch {
+        store.set({ toast: 'Microphone is blocked. Click the icon in your address bar to Allow.' })
+      }
+    }
     startDictation()
   }
 

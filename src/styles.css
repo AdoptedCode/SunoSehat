@@ -1543,6 +1543,7 @@ button.med-pill:active { transform: scale(0.97); }
 
 /* ---------- upload prescription (caregiver) ---------- */
 .upload-btn { margin-bottom: 16px; }
+.upload-hint { font-size: 13px; font-weight: 500; opacity: 0.75; margin-left: 2px; }
 .rx-review { display: flex; flex-direction: column; gap: 12px; }
 .rx-head { display: flex; align-items: center; gap: 12px; }
 .rx-thumb { width: 64px; height: 64px; border-radius: 16px; object-fit: cover; box-shadow: var(--shadow); flex: none; background: #fff; }

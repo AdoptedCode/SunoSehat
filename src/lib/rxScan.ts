@@ -158,25 +158,110 @@ async function prepare(file: File): Promise<HTMLCanvasElement | File> {
   }
 }
 
+// ---------- PDF (pdf.js, runs in the browser; loaded only when needed) ----------
+const MAX_PDF_PAGES = 4
+const isPdf = (f: File) => f.type === 'application/pdf' || /\.pdf$/i.test(f.name)
+
+async function openPdf(file: File) {
+  const pdfjs = await import('pdfjs-dist')
+  const { default: workerUrl } = await import('pdfjs-dist/build/pdf.worker.min.mjs?url')
+  pdfjs.GlobalWorkerOptions.workerSrc = workerUrl
+  return pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise
+}
+
+/** Typed PDFs (most e-prescriptions) already contain their text: read it directly. */
+async function pdfText(doc: any, pages: number): Promise<string> {
+  const out: string[] = []
+  for (let n = 1; n <= pages; n++) {
+    const page = await doc.getPage(n)
+    const content = await page.getTextContent()
+    let line = ''
+    for (const item of content.items as { str?: string; hasEOL?: boolean }[]) {
+      if (item.str === undefined) continue
+      line += (line && !line.endsWith(' ') && item.str && !item.str.startsWith(' ') ? ' ' : '') + item.str
+      if (item.hasEOL) {
+        out.push(line.replace(/\s+/g, ' ').trim())
+        line = ''
+      }
+    }
+    if (line.trim()) out.push(line.replace(/\s+/g, ' ').trim())
+  }
+  return out.filter(Boolean).join('\n')
+}
+
+/** Scanned PDFs are pictures: render each page for OCR. */
+async function renderPage(doc: any, n: number, maxSide = 2000): Promise<HTMLCanvasElement> {
+  const page = await doc.getPage(n)
+  const base = page.getViewport({ scale: 1 })
+  const viewport = page.getViewport({ scale: Math.min(3, maxSide / Math.max(base.width, base.height)) })
+  const c = document.createElement('canvas')
+  c.width = Math.round(viewport.width)
+  c.height = Math.round(viewport.height)
+  const ctx = c.getContext('2d')!
+  ctx.fillStyle = '#fff'
+  ctx.fillRect(0, 0, c.width, c.height)
+  // 'print' intent renders without requestAnimationFrame, so it also finishes in a background tab
+  await page.render({ canvasContext: ctx, viewport, intent: 'print' }).promise
+  return c
+}
+
+const canvasUrl = (c: HTMLCanvasElement) =>
+  new Promise<string | null>((res) => c.toBlob((b) => res(b ? URL.createObjectURL(b) : null), 'image/png'))
+
+function finish(text: string) {
+  const rows = parseWrittenRx(text)
+  setScan({ phase: 'review', progress: 1, text, rows, open: rows.find((r) => rowState(r) !== 'verified')?.medId ?? null })
+}
+
+async function scanPdf(file: File) {
+  setScan({ stage: 'Opening PDF' })
+  const doc = await openPdf(file)
+  const pages = Math.min(doc.numPages, MAX_PDF_PAGES)
+  const thumb = await canvasUrl(await renderPage(doc, 1, 400))
+  if (thumb) setScan({ imageUrl: thumb })
+  const text = await pdfText(doc, pages)
+  // A text layer with real words is enough; otherwise it's a scan, so OCR each page.
+  if ((text.match(/[A-Za-zऀ-ॿ]{3,}/g) ?? []).length >= 3) return finish(text)
+  const worker = await getWorker()
+  const parts: string[] = []
+  for (let n = 1; n <= pages; n++) {
+    onLog = (m) => {
+      if (m.status === 'recognizing text')
+        setScan({ stage: pages > 1 ? `Reading page ${n} of ${pages}` : 'Reading', progress: 0.3 + (0.7 * (n - 1 + m.progress)) / pages })
+    }
+    const { data } = await worker.recognize(await renderPage(doc, n))
+    parts.push(data.text ?? '')
+  }
+  finish(parts.join('\n'))
+}
+
 export async function scanPrescription(file: File) {
   if (scan.imageUrl) URL.revokeObjectURL(scan.imageUrl)
-  setScan({ ...initial, phase: 'reading', stage: 'Getting ready', imageUrl: URL.createObjectURL(file) })
+  const pdf = isPdf(file)
+  setScan({ ...initial, phase: 'reading', stage: 'Getting ready', imageUrl: pdf ? null : URL.createObjectURL(file) })
   onLog = (m) => {
     if (m.status === 'recognizing text') setScan({ stage: 'Reading', progress: 0.3 + 0.7 * m.progress })
     else setScan({ stage: 'Getting ready', progress: Math.max(scan.progress, 0.3 * (m.progress || 0)) })
   }
   try {
-    const [worker, image] = await Promise.all([getWorker(), prepare(file)])
-    const { data } = await worker.recognize(image)
-    const text: string = data.text ?? ''
-    const rows = parseWrittenRx(text)
-    setScan({ phase: 'review', progress: 1, text, rows, open: rows.find((r) => rowState(r) !== 'verified')?.medId ?? null })
-  } catch (e) {
+    if (pdf) {
+      await scanPdf(file)
+    } else {
+      const [worker, image] = await Promise.all([getWorker(), prepare(file)])
+      const { data } = await worker.recognize(image)
+      finish(data.text ?? '')
+    }
+  } catch (e: any) {
     setScan({
       phase: 'error',
-      error: navigator.onLine
-        ? 'Could not read this image. Try a clearer, well-lit photo.'
-        : 'The reader needs the internet the first time it runs. Connect and try again.',
+      error:
+        e?.name === 'PasswordException'
+          ? 'This PDF is password-protected. Open it, save an unlocked copy, and upload that.'
+          : !navigator.onLine
+            ? 'The reader needs the internet the first time it runs. Connect and try again.'
+            : pdf
+              ? 'Could not read this PDF. Try a photo of the prescription instead.'
+              : 'Could not read this image. Try a clearer, well-lit photo.',
     })
   } finally {
     onLog = null

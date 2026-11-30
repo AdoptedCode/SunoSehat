@@ -18,11 +18,12 @@ export function UploadRxButton() {
     <>
       <button className="pill-btn primary block upload-btn" onClick={() => input.current?.click()}>
         <Icon name="camera" size={20} /> Upload prescription
+        <span className="upload-hint">Photo or PDF</span>
       </button>
       <input
         ref={input}
         type="file"
-        accept="image/*"
+        accept="image/*,application/pdf,.pdf"
         hidden
         onChange={(e) => {
           const file = e.target.files?.[0]
@@ -183,7 +184,7 @@ export function UploadRxSheet() {
               <Icon name="camera" size={18} /> Retake
               <input
                 type="file"
-                accept="image/*"
+                accept="image/*,application/pdf,.pdf"
                 hidden
                 onChange={(e) => {
                   const f = e.target.files?.[0]

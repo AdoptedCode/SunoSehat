@@ -160,6 +160,26 @@ export function Patient() {
   const today = doses.filter(isDueToday)
   const taken = today.filter((d) => d.status === 'taken').length
   const next = upcomingDose(doses)
+  const lang = useStore((s) => s.lang)
+
+  const quickPrompts: { label: string; text: string }[] =
+    lang === 'hi'
+      ? [
+          { label: 'हाँ, ले ली', text: 'हाँ, मैंने गोली ले ली' },
+          { label: 'दवाइयाँ समझाओ', text: 'मेरी दवाइयाँ समझाओ' },
+          { label: '१५ मिनट बाद', text: 'पंद्रह मिनट बाद याद दिलाना' },
+        ]
+      : lang === 'en'
+        ? [
+            { label: 'Yes, taken', text: 'Yes, I took my pill' },
+            { label: 'Explain medicines', text: 'Explain my medicines' },
+            { label: '15 min snooze', text: 'Remind me in fifteen minutes' },
+          ]
+        : [
+            { label: 'हो, घेतली', text: 'हो, मी गोळी घेतली' },
+            { label: 'औषधे समजावून सांगा', text: 'माझी औषधे समजावून सांगा' },
+            { label: '१५ मिनिटांनंतर', text: 'पंधरा मिनिटांनी आठवण करा' },
+          ]
 
   return (
     <div className="screen-fit patient">
@@ -193,6 +213,24 @@ export function Patient() {
         <div className="orb-block centered">
           <Orb size={150} onClick={talk} label={listening ? 'Stop listening' : 'Talk to SunoSehat'} />
           <VoiceLine big prompt={sent ? t.speak : L.noMeds().text} />
+        </div>
+
+        <div className="pill-row quick-chips" style={{ justifyContent: 'center', flexWrap: 'wrap', gap: '6px', margin: '-4px 0 10px' }}>
+          {quickPrompts.map((q) => (
+            <button
+              key={q.label}
+              className="pill-btn chip"
+              style={{ fontSize: '13px', padding: '6px 12px', background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.12)' }}
+              onClick={async () => {
+                if (voice.busy) voice.interrupt()
+                void talk()
+                setTimeout(() => voice.inject(q.text), 300)
+              }}
+              title={`Simulate saying: "${q.text}"`}
+            >
+              💬 {q.label}
+            </button>
+          ))}
         </div>
 
         <div className="pill-row fit-actions">

@@ -135,6 +135,8 @@ export function hasPhrase(tokens: string[], phrase: string): boolean {
     for (let i = 0; i + size <= tokens.length; i++) {
       const win = tokens.slice(i, i + size).join('')
       if (Math.abs(win.length - target.length) > tol) continue
+      // Prevent phonetic false positive: "after food" (afterfud) must not match "afternoon" (afternun)
+      if (target === 'afternun' && (win.includes('fud') || win.includes('food'))) continue
       if (lev(win, target) <= tol) return true
     }
   }
@@ -230,9 +232,9 @@ export function extractFields(tokens: string[]): Fields {
   else if (hasAny(tokens, V.afterFood)) f.meal = 'After Food'
   if (hasAny(tokens, V.now)) f.schedule = 'Now'
   else if (hasAny(tokens, V.morning)) f.schedule = 'Morning'
-  else if (hasAny(tokens, V.afternoon)) f.schedule = 'Afternoon'
   else if (hasAny(tokens, V.evening)) f.schedule = 'Evening'
   else if (hasAny(tokens, V.night)) f.schedule = 'Night'
+  else if (hasAny(tokens, V.afternoon)) f.schedule = 'Afternoon'
   if (f.meal === 'After Breakfast' && !f.schedule) f.schedule = 'Morning'
   return f
 }

@@ -2,6 +2,7 @@
 // Tomorrow: swap `WebSpeechProvider` for a Bhashini / Sarvam provider with the same shape.
 
 import type { Line } from './data'
+import { toast } from './store'
 
 export type VoiceStatus = 'idle' | 'listening' | 'thinking' | 'speaking' | 'unclear'
 export type ListenResult =
@@ -76,12 +77,10 @@ function pickVoice(lang: string): PickedVoice {
   return { voice: def, useRoman: base !== 'en' }
 }
 
-function playAudioTTS(text: string, lang: string): Promise<boolean> {
+function playAudioChunk(chunk: string, tl: string): Promise<boolean> {
   return new Promise((resolve) => {
-    if (typeof window === 'undefined' || !navigator.onLine || !text.trim()) return resolve(false)
-    const tl = lang.startsWith('mr') ? 'mr' : lang.startsWith('hi') ? 'hi' : 'en-IN'
-    const cleanText = text.slice(0, 200).replace(/[^\p{L}\p{N}\s.,?!।]/gu, ' ')
-    const url = `https://translate.google.com/translate_tts?ie=UTF-8&tl=${tl}&client=tw-ob&q=${encodeURIComponent(cleanText)}`
+    if (typeof window === 'undefined' || !navigator.onLine || !chunk.trim()) return resolve(false)
+    const url = `https://translate.google.com/translate_tts?ie=UTF-8&tl=${tl}&client=tw-ob&q=${encodeURIComponent(chunk)}`
     const audio = new Audio(url)
     let done = false
     const finish = (ok: boolean) => {
@@ -97,13 +96,48 @@ function playAudioTTS(text: string, lang: string): Promise<boolean> {
         audio.pause()
         audio.currentTime = 0
       } catch {}
-      finish(true)
+      finish(false)
     }
     const p = audio.play()
     if (p && typeof p.catch === 'function') {
       p.catch(() => finish(false))
     }
   })
+}
+
+async function playAudioTTS(text: string, lang: string): Promise<boolean> {
+  if (typeof window === 'undefined' || !navigator.onLine || !text.trim()) return false
+  const tl = lang.startsWith('mr') ? 'mr' : lang.startsWith('hi') ? 'hi' : 'en-IN'
+
+  // Chunk text on sentence or phrase boundaries (periods, commas, exclamation/question marks, danda)
+  const segments = text.replace(/[^\p{L}\p{N}\s.,?!।]/gu, ' ').split(/(?<=[.!?।,])\s+/)
+  const chunks: string[] = []
+  let cur = ''
+  for (const s of segments) {
+    if (!s.trim()) continue
+    if ((cur + ' ' + s).trim().length <= 180) {
+      cur = (cur ? cur + ' ' : '') + s.trim()
+    } else {
+      if (cur) chunks.push(cur)
+      if (s.length <= 180) {
+        cur = s.trim()
+      } else {
+        // Fallback for very long strings without punctuation
+        for (let i = 0; i < s.length; i += 180) {
+          chunks.push(s.slice(i, i + 180).trim())
+        }
+        cur = ''
+      }
+    }
+  }
+  if (cur.trim()) chunks.push(cur.trim())
+
+  for (const chunk of chunks) {
+    if (!chunk) continue
+    const ok = await playAudioChunk(chunk, tl)
+    if (!ok) return false
+  }
+  return true
 }
 
 let activeCancel: (() => void) | null = null
@@ -163,11 +197,23 @@ export const WebSpeechProvider: SpeechProvider = {
       }
     }
     rec.onerror = (e: AnyRec) => {
-      if (e.error === 'no-speech') finish({ kind: 'silence' })
-      else if (e.error === 'not-allowed' || e.error === 'service-not-allowed') finish({ kind: 'error', reason: 'denied' })
-      else if (e.error === 'network') finish({ kind: 'error', reason: 'offline' })
-      else if (e.error === 'aborted') finish({ kind: 'cancelled' })
-      else finish({ kind: 'error', reason: 'other' })
+      console.warn('[SpeechRecognition error]', e.error)
+      if (e.error === 'no-speech') {
+        finish({ kind: 'silence' })
+      } else if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
+        toast('Microphone blocked. Click the lock/settings icon in the address bar to Allow.')
+        finish({ kind: 'error', reason: 'denied' })
+      } else if (e.error === 'network') {
+        toast('Speech recognition network error. Please use Google Chrome or check internet.')
+        finish({ kind: 'error', reason: 'offline' })
+      } else if (e.error === 'audio-capture') {
+        toast('No microphone found. Please check your mic connection.')
+        finish({ kind: 'error', reason: 'other' })
+      } else if (e.error === 'aborted') {
+        finish({ kind: 'cancelled' })
+      } else {
+        finish({ kind: 'error', reason: 'other' })
+      }
     }
     rec.onend = () => {
       if (done) return

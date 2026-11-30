@@ -265,6 +265,26 @@ export function Doctor() {
               <Orb size={128} onClick={talk} label={listening ? 'Stop listening' : 'Tap and dictate'} />
             </div>
             <VoiceLine prompt="Speak to add medicines" />
+            <div className="pill-row quick-chips" style={{ justifyContent: 'center', flexWrap: 'wrap', gap: '6px', margin: '8px 0 4px' }}>
+              {[
+                { label: 'Amlodipine 5mg', text: 'Amlodipine 5 mg morning after breakfast for 30 days' },
+                { label: 'Pan 40', text: 'Pan 40 morning empty stomach for 14 days' },
+                { label: 'Metformin 500mg', text: 'Metformin 500 mg evening after food for 30 days' },
+              ].map((chip) => (
+                <button
+                  key={chip.label}
+                  className="pill-btn chip"
+                  style={{ fontSize: '12px', padding: '5px 10px', background: 'rgba(255,255,255,0.08)' }}
+                  onClick={() => {
+                    if (sent) newPrescription()
+                    startDictation({ text: chip.text, confidence: 0.98 })
+                  }}
+                  title={`Dictate: "${chip.text}"`}
+                >
+                  🎙️ {chip.label}
+                </button>
+              ))}
+            </div>
           </div>
         )}
 

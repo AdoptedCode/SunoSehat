@@ -205,17 +205,30 @@ export function UploadRxSheet() {
                 let speechLang: 'mr-IN' | 'hi-IN' | 'en-IN' = 'en-IN'
                 let roman = ''
 
+                const mrWhen = (s?: Schedule) =>
+                  s === 'Morning' ? 'सकाळी' : s === 'Afternoon' ? 'दुपारी' : s === 'Evening' ? 'संध्याकाळी' : s === 'Night' ? 'रात्री' : 'आत्ता'
+                const mrMeal = (m?: Meal) =>
+                  m === 'Before Food' ? 'उपाशीपोटी' : m === 'After Breakfast' ? 'न्याहारीनंतर' : 'जेवणानंतर'
+
+                const hiWhen = (s?: Schedule) =>
+                  s === 'Morning' ? 'सुबह' : s === 'Afternoon' ? 'दोपहर' : s === 'Evening' ? 'शाम को' : s === 'Night' ? 'रात को' : 'अभी'
+                const hiMeal = (m?: Meal) =>
+                  m === 'Before Food' ? 'खाली पेट' : m === 'After Breakfast' ? 'नाश्ते के बाद' : 'खाने के बाद'
+
+                const enWhen = (s?: Schedule) => s?.toLowerCase() ?? 'scheduled'
+                const enMeal = (m?: Meal) => (m === 'Before Food' ? 'empty stomach' : m === 'After Breakfast' ? 'after breakfast' : 'after food')
+
                 if (lang === 'mr') {
                   speechLang = 'mr-IN'
-                  script = `प्रिस्क्रिप्शन: ${sc.rows.map((r, i) => `गोळी ${i + 1}: ${MEDS[r.medId].mr}, ${r.doseMg ?? MEDS[r.medId].strengthMg} मिलीग्रॅम, ${r.schedule === 'Morning' ? 'सकाळी' : r.schedule === 'Night' ? 'रात्री' : 'दुपारी'} ${r.meal === 'Before Food' ? 'उपाशीपोटी' : 'जेवणानंतर'}, ${r.days ?? 30} दिवस`).join('. ')}`
-                  roman = `Prescription: ${sc.rows.map((r, i) => `goli ${i + 1}: ${MEDS[r.medId].name}, ${r.doseMg ?? MEDS[r.medId].strengthMg} mg, ${r.schedule?.toLowerCase()} ${r.meal === 'Before Food' ? 'empty stomach' : 'after food'}, ${r.days ?? 30} days`).join('. ')}`
+                  script = `प्रिस्क्रिप्शन: ${sc.rows.map((r, i) => `गोळी ${i + 1}: ${MEDS[r.medId].mr}, ${r.doseMg ?? MEDS[r.medId].strengthMg} मिलीग्रॅम, ${mrWhen(r.schedule)} ${mrMeal(r.meal)}, ${r.days ?? 30} दिवस`).join('. ')}`
+                  roman = `Prescription: ${sc.rows.map((r, i) => `goli ${i + 1}: ${MEDS[r.medId].name}, ${r.doseMg ?? MEDS[r.medId].strengthMg} mg, ${enWhen(r.schedule)} ${enMeal(r.meal)}, ${r.days ?? 30} days`).join('. ')}`
                 } else if (lang === 'hi') {
                   speechLang = 'hi-IN'
-                  script = `पर्चा: ${sc.rows.map((r, i) => `दवा ${i + 1}: ${MEDS[r.medId].hi}, ${r.doseMg ?? MEDS[r.medId].strengthMg} मिलीग्राम, ${r.schedule === 'Morning' ? 'सुबह' : r.schedule === 'Night' ? 'रात को' : 'दोपहर'} ${r.meal === 'Before Food' ? 'खाली पेट' : 'खाने के बाद'}, ${r.days ?? 30} दिन`).join('. ')}`
-                  roman = `Prescription: ${sc.rows.map((r, i) => `dawa ${i + 1}: ${MEDS[r.medId].name}, ${r.doseMg ?? MEDS[r.medId].strengthMg} mg, ${r.schedule?.toLowerCase()} ${r.meal === 'Before Food' ? 'empty stomach' : 'after food'}, ${r.days ?? 30} days`).join('. ')}`
+                  script = `पर्चा: ${sc.rows.map((r, i) => `दवा ${i + 1}: ${MEDS[r.medId].hi}, ${r.doseMg ?? MEDS[r.medId].strengthMg} मिलीग्राम, ${hiWhen(r.schedule)} ${hiMeal(r.meal)}, ${r.days ?? 30} दिन`).join('. ')}`
+                  roman = `Prescription: ${sc.rows.map((r, i) => `dawa ${i + 1}: ${MEDS[r.medId].name}, ${r.doseMg ?? MEDS[r.medId].strengthMg} mg, ${enWhen(r.schedule)} ${enMeal(r.meal)}, ${r.days ?? 30} days`).join('. ')}`
                 } else {
                   speechLang = 'en-IN'
-                  script = `Prescription: ${sc.rows.map((r, i) => `Medicine ${i + 1}: ${MEDS[r.medId].name} ${r.doseMg ?? MEDS[r.medId].strengthMg} mg, ${r.schedule?.toLowerCase()} ${r.meal === 'Before Food' ? 'empty stomach' : 'after food'} for ${r.days ?? 30} days`).join('. ')}`
+                  script = `Prescription: ${sc.rows.map((r, i) => `Medicine ${i + 1}: ${MEDS[r.medId].name} ${r.doseMg ?? MEDS[r.medId].strengthMg} mg, ${enWhen(r.schedule)} ${enMeal(r.meal)} for ${r.days ?? 30} days`).join('. ')}`
                   roman = script
                 }
 

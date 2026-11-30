@@ -64,6 +64,8 @@ function unlockVoice(needMic: boolean) {
     const u = new SpeechSynthesisUtterance(' ')
     u.volume = 0
     window.speechSynthesis?.speak(u)
+    const silent = new Audio('data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA')
+    silent.play().catch(() => {})
   } catch {}
   if (needMic)
     navigator.mediaDevices

@@ -3,6 +3,7 @@
 
 import type { Line } from './data'
 import { toast } from './store'
+import { transliterate } from './parser'
 
 export type VoiceStatus = 'idle' | 'listening' | 'thinking' | 'speaking' | 'unclear'
 export type ListenResult =
@@ -81,7 +82,11 @@ function playAudioChunk(chunk: string, tl: string): Promise<boolean> {
   return new Promise((resolve) => {
     if (typeof window === 'undefined' || !navigator.onLine || !chunk.trim()) return resolve(false)
     const url = `https://translate.google.com/translate_tts?ie=UTF-8&tl=${tl}&client=tw-ob&q=${encodeURIComponent(chunk)}`
-    const audio = new Audio(url)
+    const audio = new Audio()
+    try {
+      (audio as any).referrerPolicy = 'no-referrer'
+    } catch {}
+    audio.src = url
     let done = false
     const finish = (ok: boolean) => {
       if (done) return
@@ -257,12 +262,21 @@ export const WebSpeechProvider: SpeechProvider = {
       const { voice, useRoman } = pickVoice(line.lang)
       const name = voice ? `${voice.name} (${voice.lang})` : 'none'
 
-      const speechText = (useRoman && line.roman ? line.roman : line.text)
+      // If falling back to English voice, Roman text MUST be used (either line.roman or auto-transliterated)
+      // Because English voices are 100% silent when given Devanagari Unicode characters!
+      const rawText = useRoman ? (line.roman?.trim() || transliterate(line.text)) : line.text
+      const speechText = rawText.replace(/[^\p{L}\p{N}\s.,?!।]/gu, ' ').trim()
       const parts = speechText.match(/[^.?!।]+[.?!।]?/g)?.map((s) => s.trim()).filter(Boolean) ?? [speechText]
       const estimate = Math.max(1400, speechText.length * 75)
 
       if (!synth || !voice) {
-        // No usable voice: let the caption be read, then continue.
+        // Fallback: If voices array hasn't loaded yet or no voice matched, try speaking directly with Romanized text
+        try {
+          const directText = line.roman?.trim() || transliterate(line.text)
+          const fallbackU = new SpeechSynthesisUtterance(directText)
+          fallbackU.rate = 0.9
+          synth?.speak(fallbackU)
+        } catch {}
         const t = setTimeout(() => resolve(name), Math.min(estimate, 3500))
         activeCancel = () => {
           clearTimeout(t)
@@ -286,10 +300,15 @@ export const WebSpeechProvider: SpeechProvider = {
         }
         const u = new SpeechSynthesisUtterance(parts[i++])
         u.voice = voice
-        u.lang = voice.lang
-        u.rate = line.lang === 'en-IN' ? 1 : 0.92
+        u.lang = voice.lang || (useRoman ? 'en-US' : line.lang)
+        u.rate = line.lang === 'en-IN' ? 1 : 0.88
         u.onend = next
-        u.onerror = next
+        u.onerror = () => next()
+        // Workaround for Chrome GC bug where utterance is destroyed while speaking:
+        try {
+          (window as any).__currentUtterance = u
+        } catch {}
+        if (synth.paused) synth.resume()
         synth.speak(u)
       }
       next()

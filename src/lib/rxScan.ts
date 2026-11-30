@@ -28,8 +28,10 @@ function writtenFields(seg: string[]) {
   const has = (...w: string[]) => seg.some((t) => w.includes(t))
   if (has('sos', 'prn')) f.note = 'Written SOS (only when needed). Set a time only if a daily reminder is wanted.'
   if (!f.schedule) {
-    if (has('hs')) f.schedule = 'Night'
-    else if (has('od')) f.schedule = 'Morning'
+    if (has('night', 'hs', 'bedtime', 'ratri', 'raat')) f.schedule = 'Night'
+    else if (has('evening', 'shaam', 'sham', 'sandhyakali')) f.schedule = 'Evening'
+    else if (has('afternoon', 'dupari', 'dopahar')) f.schedule = 'Afternoon'
+    else if (has('morning', 'od', 'sakali', 'subah')) f.schedule = 'Morning'
     else if (has('bd', 'bid')) {
       f.schedule = 'Morning'
       f.note = 'Written BD (twice a day). Only the morning reminder is set; add the evening one by hand.'
@@ -39,16 +41,26 @@ function writtenFields(seg: string[]) {
     }
   }
   if (has('bbf', 'ac', 'empty')) f.meal = 'Before Food'
-  else if (has('abf')) f.meal = 'After Breakfast'
-  else if (has('pc')) f.meal = 'After Food'
+  else if (has('abf', 'breakfast')) f.meal = 'After Breakfast'
+  else if (has('pc', 'food', 'meal')) f.meal = 'After Food'
   // durations: "5 d", "2 weeks" (normalised "viks"), "1 month". The first one written wins.
   for (let i = 0; i + 1 < seg.length && !f.days; i++) {
     const n = Number(seg[i])
     if (!Number.isFinite(n) || seg[i] === '') continue
     const u = seg[i + 1]
-    if (u === 'd') f.days = n
+    if (u === 'd' || u === 'days' || u === 'day') f.days = n
     else if (/^(vik|vek|vk)/.test(u)) f.days = n * 7
     else if (/^month/.test(u)) f.days = n * 30
+  }
+  // Tabular fallback: trailing standalone day count (e.g., "After breakfast 30")
+  if (!f.days) {
+    for (let i = seg.length - 1; i >= 0; i--) {
+      const n = Number(seg[i])
+      if (Number.isInteger(n) && n > 0 && n <= 365) {
+        f.days = n
+        break
+      }
+    }
   }
   return f
 }
